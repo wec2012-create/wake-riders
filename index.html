@@ -173,6 +173,7 @@ body.tbtns #tBrake{bottom:128px;width:92px;height:92px}
 .note.warn{background:#ffc9bb;margin:0 0 12px}
 .tin{width:100%;font:inherit;font-weight:900;font-size:20px;border:3px solid var(--ink);border-radius:12px;padding:6px 12px;background:#fff;color:var(--ink);min-height:46px}
 .tin.code{text-transform:uppercase;letter-spacing:.3em;font-size:24px;text-align:center}
+.codebox{display:block;height:130px;resize:none;font-size:16px;word-break:break-all;margin-top:10px}
 .joinrow{display:flex;gap:10px}.joinrow .tin{flex:1;min-width:0}
 .roomc{text-align:center}.roomc small{font-weight:900;text-transform:uppercase;letter-spacing:.1em}
 .bigcode{font-size:56px;letter-spacing:.16em;margin:4px 0 10px;color:var(--coral);text-shadow:0 3px 0 var(--ink)}
@@ -993,7 +994,7 @@ Object.values(GE).forEach(g=>g.userData.keep=1);
 
 /* ================= input ================= */
 const keys={};
-addEventListener('keydown',e=>{if(mode!=='race'&&e.target&&e.target.tagName==='INPUT')return;keys[e.code]=true;
+addEventListener('keydown',e=>{if(mode!=='race'&&e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return;keys[e.code]=true;
  if(mode==='race'){if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
   if(e.code==='Escape'||e.code==='KeyP'){if(G&&(G.state!=='done'||G.online))togglePause()}
   if(e.code==='KeyR'&&!e.repeat&&G&&!G.paused&&G.state==='race')respawn(G.player,true);
@@ -1352,6 +1353,9 @@ mbox.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)ret
  else if(a==='cupAgain'){const ri=G.cup.ri;closeModal();engineStop();startCup(ri)}
  else if(a==='next'){const gi=G.race.gi+1;closeModal();engineStop();startRace(gi)}
  else if(a==='quit')backToLobby();
+ else if(a==='codeCopy')codeCopy();
+ else if(a==='codeCheck')codeCheck();
+ else if(a==='codeLoad')codeLoad();
  else if(a==='netQuit')netQuitRace();
  else if(a==='room'){backToLobby();openTab('online',true)}
  else if(a==='ok'){const cb=dlgCb;closeModal();if(cb)cb()}
@@ -1422,7 +1426,8 @@ function pMusic(){
  return h}
 function pSettings(){
  const pxs=[[1,'Smooth'],[2,'Retro'],[3,'Chunky']];
- return`<h3>Pixel look</h3><div class="chips">${pxs.map(([v,n])=>`<button class="sm ${S.set.px===v?'on':'ghost'}" data-a="px" data-v="${v}">${n}</button>`).join('')}</div><p><small>Chunkier pixels also run faster on older laptops.</small></p>
+ return`<h3>Move your save</h3><p>Play on your phone, Chromebook and computers: get a code on the device you were playing on, then load it on the other one.</p><div class="chips" style="margin-top:10px"><button data-a="codeShow">Get my save code</button><button class="ghost" data-a="codeAsk">Load a save code</button></div>
+ <h3>Pixel look</h3><div class="chips">${pxs.map(([v,n])=>`<button class="sm ${S.set.px===v?'on':'ghost'}" data-a="px" data-v="${v}">${n}</button>`).join('')}</div><p><small>Chunkier pixels also run faster on older laptops.</small></p>
  <h3>Race camera</h3><div class="chips"><button class="sm ${!S.set.cam?'on':'ghost'}" data-a="cam" data-v="0">Close chase</button><button class="sm ${S.set.cam?'on':'ghost'}" data-a="cam" data-v="1">Far chase</button></div>
  <h3>Phone and tablet</h3><div class="chips">${[['auto','Automatic'],['on','Always show'],['off','Hide']].map(([v,n])=>`<button class="sm ${S.set.touch===v?'on':'ghost'}" data-a="touch" data-v="${v}">${n}</button>`).join('')}</div><p><small>On-screen buttons: <b>GAS</b> and <b>NITRO</b> on the right, <b>BRAKE</b> on the left, plus pause and reset at the top. Automatic shows them on touch screens.</small></p>
  <h3>Phone steering</h3><div class="chips"><button class="sm ${S.set.steer==='tilt'?'on':'ghost'}" data-a="steer" data-v="tilt">Tilt the phone</button><button class="sm ${S.set.steer==='buttons'?'on':'ghost'}" data-a="steer" data-v="buttons">Steering buttons</button></div>
@@ -1431,7 +1436,7 @@ function pSettings(){
  <h3>Keyboard</h3><div class="kbd"><span><kbd>W</kbd> <kbd>↑</kbd></span><span>Throttle</span><span><kbd>S</kbd> <kbd>↓</kbd></span><span>Brake and reverse</span><span><kbd>A</kbd><kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd></span><span>Steer</span><span><kbd>Space</kbd> <kbd>Shift</kbd></span><span>Nitro boost</span><span><kbd>R</kbd></span><span>Reset onto the course</span><span><kbd>C</kbd></span><span>Switch camera</span><span><kbd>M</kbd></span><span>Mute music</span><span><kbd>Esc</kbd></span><span>Pause</span></div>
  <h3>Tips</h3><p>Hold <kbd>W</kbd> or <kbd>R2</kbd> as the countdown hits GO for a perfect start. Ramps give big air, and long jumps refill your nitro. Boost pads give a free burst of speed.</p>
 ${pInstall()}
- <h3>Your save</h3><p>Progress saves automatically in this browser on this device, with no login. Clearing your browser data erases it.</p><button class="danger" data-a="reset">Reset all progress</button>`}
+ <h3>Your save</h3><p>Progress saves automatically in this browser on this device, with no login. Clearing your browser data erases it, so keep a save code somewhere safe as a backup. Time trial ghosts and these settings stay on each device.</p><button class="danger" data-a="reset">Reset all progress</button>`}
 const TABS={tour:['World tour','Travel the globe and race the locals',pTour],garage:['Garage','Upgrade your ride',pGarage],dealer:['Dealer','New jet skis, fresh off the boat',pDealer],paint:['Paint shop','Liveries, decals and rider outfits',pPaint],music:['Music','Laid-back beach tunes for the lobby and races',pMusic],online:['Online','Race your friends with a room code',pOnline],settings:['Settings','Look, controls and save',pSettings]};
 function renderPanel(){const t=TABS[tab];if(!t){$('#panel').hidden=true;return}$('#panel').hidden=false;$('#ph').textContent=t[0];$('#psub').textContent=t[1];const pb=$('#pb'),sc=pb.scrollTop;pb.innerHTML=t[2]();pb.scrollTop=sc;
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
@@ -1491,6 +1496,8 @@ function act(a,v){
   case 'steer':S.set.steer=v;save();if(v==='tilt')askTilt();renderPanel();break;
   case 'tiltS':S.set.tilt=+v;save();renderPanel();break;
   case 'install':if(APP.prompt){const pr=APP.prompt;APP.prompt=null;pr.prompt();pr.userChoice.finally(()=>renderPanel())}break;
+  case 'codeShow':codeShow();break;
+  case 'codeAsk':codeAsk();break;
   case 'reset':confirmBox('Reset all progress?','Your coins, jet skis, paint, music and tour progress will be wiped and you will start over with 1,500 coins.','Reset',()=>{S=fresh();save();tourReg=null;pvSki=pvPaint=pvDecal=null;M.preview=null;musicPlay(S.lobbyM);refreshUI();toast('Fresh start!')});break;
  }
 }
@@ -1694,6 +1701,54 @@ function pOnline(){
   else h+=`<h3>Pick the race</h3><p><small>With fewer than 5 riders the host picks. Every race you have unlocked in the World tour is here.</small></p>`+hostPool().map(r=>`<div class="race"><div><h4>${esc(r.name)}</h4><div class="meta">${esc(r.reg.name)} · ${r.laps} laps</div></div><button data-a="netRace" data-v="${r.gi}" ${n<2?'disabled':''}>Race</button></div>`).join('')}
  else h+=`<div class="note">${n>=5?'Waiting for the host to start the vote.':'Waiting for the host to pick a race.'}</div>`;
  return h+`<p style="margin-top:16px"><button class="danger" data-a="netLeave">${isH?'Close the room':'Leave the room'}</button></p>`}
+
+/* ================= save codes: move a save to another device =================
+   A code is the save itself: checked, squeezed and written with letters and numbers only, so it
+   survives being sent through any chat or email. Nothing is stored on a server.
+   WR1-z<base62>-END (z = deflated, p = plain, for browsers that cannot compress). */
+const B62='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+function b62enc(u8){let h='0x01';for(const b of u8)h+=b.toString(16).padStart(2,'0');let n=BigInt(h),o='';const k=BigInt(62);while(n>0){o=B62[Number(n%k)]+o;n/=k}return o}
+function b62dec(s){let n=BigInt(0);const k=BigInt(62);for(const c of s)n=n*k+BigInt(B62.indexOf(c));let h=n.toString(16);if(h.length%2)h='0'+h;const u=new Uint8Array(h.length/2);for(let i=0;i<u.length;i++)u[i]=parseInt(h.substr(i*2,2),16);if(u[0]!==1)throw new Error('damaged');return u.slice(1)}
+function codeSum(u8){let h=2166136261;for(const b of u8)h=Math.imul(h^b,16777619);return[h>>>24,h>>>16&255,h>>>8&255,h&255]}
+const pipeAll=async(u8,ts)=>new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(ts)).arrayBuffer());
+async function saveCode(){const o=Object.assign({},S);delete o.set;delete o.v;delete o.intro;
+ const raw=new TextEncoder().encode(JSON.stringify(o));let kind='p',body=raw;
+ try{body=await pipeAll(raw,new CompressionStream('deflate-raw'));kind='z'}catch(e){body=raw}
+ return'WR1-'+kind+b62enc(Uint8Array.from([...codeSum(body),...body]))+'-END'}
+async function readCode(txt){const t=String(txt||'').slice(0,60000).replace(/[^A-Za-z0-9-]/g,''),m=/WR1-([zp])([0-9A-Za-z]{8,20000})-END/.exec(t);
+ if(!m)throw new Error(/WR1-/.test(t)?'Part of the code is missing. Copy all of it, from WR1 to END.':'That is not a Wake Riders save code. It starts with WR1 and finishes with END.');
+ let body;try{const u=b62dec(m[2]);body=u.slice(4);if(codeSum(body).some((b,i)=>b!==u[i]))throw 0}catch(e){throw new Error('The code has a mistake in it. Copy it again and paste the whole thing.')}
+ if(m[1]==='z'){if(typeof DecompressionStream==='undefined')throw new Error('This browser is too old to read the code. Update it and try again.');try{body=await pipeAll(body,new DecompressionStream('deflate-raw'))}catch(e){throw new Error('The code could not be read. Copy it again.')}}
+ try{return cleanSave(JSON.parse(new TextDecoder().decode(body)))}catch(e){throw new Error('The code could not be read. Copy it again.')}}
+// a code can come from anyone, so only known items and sensible numbers are let through
+function cleanSave(o){if(!o||typeof o!=='object')throw new Error('bad');
+ const f=fresh(),ob=x=>x&&typeof x==='object'?x:{},int=(v,a,b,d)=>Number.isFinite(v)?Math.max(a,Math.min(b,Math.floor(v))):d,
+  has=(L,id)=>L.some(x=>x.id===id),list=(k,L)=>[...new Set([...f[k],...(Array.isArray(o[k])?o[k]:[]).filter(id=>has(L,id))])],own=(x,k)=>Object.prototype.hasOwnProperty.call(ob(x),k)?x[k]:undefined;
+ const n=f;n.coins=int(o.coins,0,1e9,1500);
+ n.paints=list('paints',PAINTS);n.decals=list('decals',DECALS);n.music=list('music',TRACKS);n.suits=list('suits',SUITS);n.helmets=list('helmets',HELMETS);n.tricks=list('tricks',TRICKS);
+ for(const d of SKIS){const c=own(o.skis,d.id);if(!c||typeof c!=='object')continue;const up={};for(const u of UPS){const l=int(own(c.up,u.id),0,5,0);if(l)up[u.id]=l}
+  n.skis[d.id]={up,paint:n.paints.includes(c.paint)?c.paint:'white',decal:n.decals.includes(c.decal)?c.decal:'none'}}
+ n.cur=own(n.skis,o.cur)?o.cur:Object.keys(n.skis)[0]||null;
+ n.lobbyM=n.music.includes(o.lobbyM)?o.lobbyM:'sunny';n.raceM=n.music.includes(o.raceM)?o.raceM:'sunny';n.suit=o.suit;n.helmet=o.helmet;
+ n.trickEq=Array.isArray(o.trickEq)?[...new Set(o.trickEq)]:f.trickEq;n.tod=has(TODS,o.tod)?o.tod:'day';n.unl=int(o.unl,0,RACES.length-1,0);n.name=o.name?cleanName(o.name):'';
+ for(const r of RACES){const b=own(o.best,r.id),t=own(o.tt,r.id);if(Number.isFinite(b))n.best[r.id]=int(b,1,9,9);if(own(o.wins,r.id))n.wins[r.id]=1;
+  if(t&&Number.isFinite(t.t)&&t.t>0)n.tt[r.id]={t:r2(Math.min(t.t,36000)),m:int(t.m,0,3,0)}}
+ for(const g of REGIONS)if(own(o.cups,g.id))n.cups[g.id]=1;
+ return normalize(n)}
+const saveSum=s=>{const n=Object.keys(s.skis).length;return`${fmt(s.coins)} coins · ${n} jet ski${n===1?'':'s'} · ${Math.min(s.unl+1,RACES.length)} of ${RACES.length} races unlocked`};
+let codeNew=null;
+async function codeShow(){let c;try{c=await saveCode()}catch(e){toast('Could not make a code in this browser');return}
+ showModal(`<h2>Your save code</h2><p>Copy it, send it to your other device (an email or message to yourself works), then choose <b>Load a save code</b> in Settings there.</p><textarea class="tin codebox" id="codeOut" readonly aria-label="Your save code">${c}</textarea>
+ <p><small>The code holds your progress as it is right now. Make a new one each time you switch devices.</small></p><div class="btns"><button data-m="codeCopy">Copy the code</button><button class="ghost" data-m="close">Done</button></div>`)}
+async function codeCopy(){const el=$('#codeOut');if(!el)return;let ok=false;try{await navigator.clipboard.writeText(el.value);ok=true}catch(e){try{el.focus();el.select();el.setSelectionRange(0,el.value.length);ok=document.execCommand('copy')}catch(_){}}
+ toast(ok?'Save code copied':'Select the code and copy it by hand')}
+function codeAsk(err,txt){showModal(`<h2>Load a save code</h2><p>Paste the whole code from your other device.</p>${err?`<div class="note warn" role="alert">${esc(err)}</div>`:''}<textarea class="tin codebox" id="codeIn" placeholder="WR1-…-END" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Save code">${esc(txt||'')}</textarea>
+ <div class="btns"><button data-m="codeCheck">Check the code</button><button class="ghost" data-m="cancel">Cancel</button></div>`);const el=$('#codeIn');if(el)el.focus()}
+async function codeCheck(){const el=$('#codeIn');if(!el)return;const txt=el.value;let n;try{n=await readCode(txt)}catch(e){codeAsk(e.message,txt);return}
+ if(!$('#codeIn'))return;codeNew=n;
+ showModal(`<h2>Replace this device's save?</h2><div class="up"><div><h4>From the code</h4><small>${saveSum(n)}</small></div></div><div class="up"><div><h4>On this device now</h4><small>${saveSum(S)}</small></div></div><p>The save on this device will be replaced for good.</p>
+ <div class="btns"><button data-m="codeLoad">Load the code</button><button class="ghost" data-m="cancel">Keep this save</button></div>`)}
+function codeLoad(){const n=codeNew;codeNew=null;closeModal();if(!n)return;n.set=S.set;n.intro=true;S=n;save();tourReg=null;pvSki=pvPaint=pvDecal=pvSuit=pvHelmet=null;M.preview=null;musicPlay(S.lobbyM);refreshUI();SFX.buy();toast('Save loaded. Have fun!')}
 
 /* ---- install as an app (only on the game's own website, not inside itch.io or claude.ai) ---- */
 const APP={prompt:null,top:(()=>{try{return window.top===window}catch(e){return false}})()};
