@@ -422,12 +422,80 @@ const RACES=[];
 REGIONS.forEach((g,ri)=>g.races.forEach((r,k)=>{r.reg=g;r.tier=ri;r.k=k;r.gi=RACES.length;r.id=g.id+'-'+(k+1);RACES.push(r)}));
 const PAY=[500,320,200,110,70,40], TIERM=[1,2.2,4.5,8,14,24,36,52,72,100], RACEM=[1,1.25,1.5];
 const reward=(race,place)=>Math.round(PAY[place-1]*TIERM[race.tier]*RACEM[race.k]/10)*10;
+/* time of day: every track can be raced in the day, at sunset or at night (night pays more) */
+const TODS=[{id:'day',name:'Day',m:1},{id:'sunset',name:'Sunset',m:1.1},{id:'night',name:'Night',m:1.25}];
+const todOf=id=>TODS.find(t=>t.id===id)||TODS[0];
+const todMult=(race,tod)=>race.reg.th.stars&&tod!=='sunset'?1:todOf(tod).m;
+/* rider outfits */
+const SUITS=[
+ {id:'classic',name:'Classic',price:0,c:'#2b3a44',v:'#ff9f1c'},
+ {id:'surf',name:'Surf Blue',price:500,c:'#1f5fd6',v:'#ffd23f'},
+ {id:'reefsuit',name:'Reef Pink',price:700,c:'#ff5fa2',v:'#ffffff'},
+ {id:'jungle',name:'Jungle Green',price:900,c:'#2f7a4b',v:'#ff9f1c'},
+ {id:'sunsuit',name:'Sunshine',price:1200,c:'#ffd23f',v:'#ff6a4d'},
+ {id:'arctic',name:'Arctic White',price:1800,c:'#eef4f8',v:'#3fb8ff'},
+ {id:'shadow',name:'Shadow Black',price:2500,c:'#1b1d20',v:'#ff3b3b'},
+ {id:'lavasuit',name:'Lava Suit',price:4000,c:'#d7261e',v:'#1b1b1b'},
+ {id:'royal',name:'Royal Purple',price:6000,c:'#5b2fb0',v:'#e8b62c'},
+ {id:'neon',name:'Neon Rider',price:9000,c:'#39ff8f',v:'#ff4dd2'},
+ {id:'champ',name:'Gold Champion',price:25000,c:'#e8b62c',v:'#1d2b33'},
+];
+const HELMETS=[
+ {id:'match',name:'Matches your paint',price:0,s:'plain'},
+ {id:'whitehel',name:'Plain White',price:300,c:'#f4f1ea',s:'plain'},
+ {id:'racer',name:'Racing Stripe',price:900,c:'#ff6a4d',a:'#ffffff',s:'stripe'},
+ {id:'mohawk',name:'Punk Mohawk',price:1600,c:'#1d2b33',a:'#ff4dd2',s:'crest'},
+ {id:'sharkfin',name:'Shark Fin',price:2400,c:'#7d8a96',a:'#7d8a96',s:'fin'},
+ {id:'viking',name:'Viking Horns',price:4000,c:'#8a6844',a:'#f4ecd8',s:'horns'},
+ {id:'astro',name:'Astro Bubble',price:8000,c:'#eef4f8',a:'#7fd8ff',s:'bubble'},
+ {id:'crown',name:'Royal Crown',price:20000,c:'#e8b62c',a:'#ffd23f',s:'crown'},
+];
+const suitOf=id=>SUITS.find(s=>s.id===id)||SUITS[0],helmOf=id=>HELMETS.find(h=>h.id===id)||HELMETS[0];
+/* air tricks: equip up to 3, each ramp jump does one at random */
+const TRICKS=[
+ {id:'spin',name:'360 Spin',price:0,n:.5},
+ {id:'nohands',name:'No Hands',price:800,n:.45},
+ {id:'seat',name:'Seat Stand',price:1200,n:.55},
+ {id:'barrel',name:'Barrel Roll',price:1800,n:.7},
+ {id:'lazy',name:'Lazy Boy',price:2200,n:.6},
+ {id:'superman',name:'Superman',price:3000,n:.8},
+ {id:'backflip',name:'Backflip',price:4500,n:1},
+ {id:'heel',name:'Heel Clicker',price:5500,n:.75},
+ {id:'front',name:'Front Flip',price:7000,n:1},
+ {id:'cork',name:'Corkscrew',price:10000,n:1.15},
+ {id:'tornado',name:'Tornado 720',price:14000,n:1.2},
+ {id:'double',name:'Double Backflip',price:22000,n:1.5},
+];
+const trickOf=id=>TRICKS.find(t=>t.id===id);
+/* one rival boss per world: they race in that world's cup */
+const BOSSES=[
+ {n:'Rip Tide Rita',c:'#ff5fa2',suit:'#ff5fa2',vest:'#ffffff',hel:['#ffffff','stripe','#ff5fa2'],paint:{a:'#ff5fa2',g:'#19b5b0',b:'#ffffff'},pn:'Riptide Swirl',hi:'Hope you packed your floaties!',pass:'Later, beach bum!',passed:'Hey! Nobody passes Rita!',win:'Back to the kiddie pool with you.',lose:'Okay, okay. You can ride.'},
+ {n:'Big Mango Manny',c:'#ff9f1c',suit:'#ff9f1c',vest:'#2f7a4b',hel:['#ffd23f','crest','#2f7a4b'],paint:{a:'#ffb21c',g:'#ff5a4d',b:'#2a5a1f'},pn:'Ripe Mango',hi:'This bay is MY bay.',pass:'Eat my spray!',passed:'Lucky wave, that was.',win:'The bay stays mine!',lose:'Fine. Take the bay. For now.'},
+ {n:'Coral Queen Kaia',c:'#ff8fa3',suit:'#b08cff',vest:'#ff8fa3',hel:['#ff8fa3','crown','#ffe58a'],paint:{a:'#ff8fa3',g:'#b08cff',b:'#fff0d0'},pn:'Coral Crown',hi:'Bow to the queen of the reef.',pass:'Too slow, subject.',passed:'How DARE you!',win:'Long live the queen!',lose:'A new ruler of the reef...'},
+ {n:'Frost Viking Bjorn',c:'#7fc8ff',suit:'#3a4f66',vest:'#7fc8ff',hel:['#8a6844','horns','#f4ecd8'],paint:{a:'#dff2ff',g:'#7fc8ff',b:'#1c4a6e'},pn:'Glacier Raider',hi:'You will freeze in my wake!',pass:'HA! Like a snowball in the sea!',passed:'Grr... the cold slows me down.',win:'Valhalla awaits me, not you!',lose:'A worthy warrior. Skal!'},
+ {n:'Magma Max',c:'#ff5a1f',suit:'#2b2730',vest:'#ff5a1f',hel:['#1b1b1b','fin','#ff5a1f'],paint:{a:'#2b2730',g:'#ff5a1f',b:'#ffd23f'},pn:'Molten Core',hi:'Things are about to heat up.',pass:'Feel the burn!',passed:'You are playing with fire...',win:'Too hot to handle!',lose:'Ugh. You cooled me down.'},
+ {n:'Kahuna Koa',c:'#4fc85a',suit:'#2e9e48',vest:'#ffd23f',hel:['#9c6a3a','crest','#ff4d8d'],paint:{a:'#2e9e48',g:'#ffd23f',b:'#ff4d8d'},pn:'Big Kahuna',hi:'Aloha, rookie. Try to keep up.',pass:'Mahalo for the space!',passed:'Whoa, you ride like a local.',win:'The islands are mine, brah.',lose:'Respect. You earned the lei.'},
+ {n:'Admiral Nikos',c:'#1f5fd6',suit:'#f4f1ea',vest:'#1f5fd6',hel:['#1f5fd6','stripe','#ffffff'],paint:{a:'#ffffff',g:'#1f5fd6',b:'#e8b62c'},pn:'Admiral Blue',hi:'Welcome to my fleet. Stay behind it.',pass:'Out of my sea lane!',passed:'Impossible! Who taught you to ride?',win:'The Admiral never loses.',lose:'A new admiral sails today.'},
+ {n:'Dragon Lin',c:'#e8423a',suit:'#e8423a',vest:'#e8b62c',hel:['#e8423a','fin','#e8b62c'],paint:{a:'#e8423a',g:'#e8b62c',b:'#1d2b33'},pn:'Red Dragon',hi:'The dragon does not lose.',pass:'Swallowed by the dragon!',passed:'Hmm. Impressive.',win:'As expected.',lose:'You have tamed the dragon.'},
+ {n:'Neon Nami',c:'#ff4dd2',suit:'#23356b',vest:'#ff4dd2',hel:['#eef4f8','bubble','#ff4dd2'],paint:{a:'#ff4dd2',g:'#3fe0ff',b:'#0b1440'},pn:'Neon Night',hi:'Lights out, newbie.',pass:'Blink and I am gone!',passed:'Whoa, you glow fast!',win:'Night belongs to Nami.',lose:'You lit up the night.'},
+ {n:'Captain Tempest',c:'#ffd23f',suit:'#1d2b33',vest:'#ffd23f',hel:['#1d2b33','crown','#ffd23f'],paint:{a:'#46525e',g:'#ffd23f',b:'#ffffff'},pn:'Eye of the Storm',hi:'No one has ever beaten me in this storm.',pass:'The storm takes everything!',passed:'You ride like thunder...',win:'The storm always wins.',lose:'A new legend of the sea!'},
+];
+BOSSES.forEach((b,i)=>PAINTS.push({id:'boss-'+REGIONS[i].id,name:b.pn,price:0,boss:i,a:b.paint.a,g:b.paint.g,b:b.paint.b}));
+const CUPPTS=[10,7,5,3,2,1];
+const cupPrize=(ri,first)=>reward(REGIONS[ri].races[2],1)*(first?3:1);
+/* time trials: medal targets come from the length of the course and how fast its locals ride */
+const trLen=race=>race._len||(race._len=makeTrack(race).len);
+const TTK=.9;
+function ttTargets(race){const g=trLen(race)*race.laps/(race.ai*TTK);return{g,s:g*1.07,b:g*1.16}}
+const MEDALS=['','Bronze','Silver','Gold'];
 const NPCS=[{n:'Kai',c:'#ff6a4d'},{n:'Marisol',c:'#19b5b0'},{n:'Dex',c:'#8a5cf5'},{n:'Luana',c:'#ff5fa2'},{n:'Rook',c:'#4a4f55'},{n:'Tavita',c:'#9be15d'},{n:'Bo',c:'#ffd23f'},{n:'Sunny',c:'#ff9f1c'},{n:'Ingrid',c:'#7fc8ff'},{n:'Mako',c:'#23356b'}];
 
 /* ================= save (browser, plus account sync when available) ================= */
 const KEY='wakeRiders.save.v1';
-const fresh=()=>({v:1,t:0,coins:1500,skis:{},cur:null,paints:['white'],decals:['none'],music:['sunny'],lobbyM:'sunny',raceM:'sunny',best:{},wins:{},unl:0,name:'',set:{mus:.55,sfx:.8,px:2,cam:0,touch:'auto',steer:'tilt',tilt:2},intro:false});
-function normalize(s){const f=fresh();s=Object.assign(f,s||{});s.set=Object.assign(fresh().set,s.set||{});for(const k of ['paints','decals','music'])if(!Array.isArray(s[k]))s[k]=f[k];for(let i=0;i<RACES.length-1;i++)if(s.unl===i&&s.best[RACES[i].id]<=3)s.unl=i+1;return s}
+const fresh=()=>({v:1,t:0,coins:1500,skis:{},cur:null,paints:['white'],decals:['none'],music:['sunny'],lobbyM:'sunny',raceM:'sunny',best:{},wins:{},unl:0,name:'',suit:'classic',helmet:'match',suits:['classic'],helmets:['match'],tricks:['spin'],trickEq:['spin'],tod:'day',tt:{},cups:{},set:{mus:.55,sfx:.8,px:2,cam:0,touch:'auto',steer:'tilt',tilt:2},intro:false});
+function normalize(s){const f=fresh();s=Object.assign(f,s||{});s.set=Object.assign(fresh().set,s.set||{});for(const k of ['paints','decals','music','suits','helmets','tricks','trickEq'])if(!Array.isArray(s[k]))s[k]=f[k];
+ for(const k of ['tt','cups'])if(!s[k]||typeof s[k]!=='object')s[k]=f[k];
+ s.trickEq=s.trickEq.filter(t=>s.tricks.includes(t)).slice(0,3);if(!s.suits.includes(s.suit))s.suit='classic';if(!s.helmets.includes(s.helmet))s.helmet='match';for(let i=0;i<RACES.length-1;i++)if(s.unl===i&&s.best[RACES[i].id]<=3)s.unl=i+1;return s}
 let S=(()=>{try{return normalize(JSON.parse(localStorage.getItem(KEY)))}catch(e){return fresh()}})();
 let cloud=null,cloudBusy=false,cloudAgain=false;
 function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}cloudSave()}
@@ -584,8 +652,15 @@ function setTheme(th){
  scene.fog.color.set(th.fog);scene.fog.near=th.fogN;scene.fog.far=th.fogF;R3.setClearColor(th.fog);
  hemi.color.set(th.hs);hemi.groundColor.set(th.hg);sunL.color.set(th.sun);hemi.intensity=th.hi||.8;sunL.intensity=th.di||.8;stars.visible=!!th.stars;sunDisk.material.color.set(th.sun);
  WU.uDeep.value.set(th.deep);WU.uShal.value.set(th.shal);WU.uFoam.value.set(th.foam);WU.uFog.value.set(th.fog);WU.uFogN.value=th.fogN;WU.uFogF.value=th.fogF;WU.uA.value=th.A;WA=th.A;
+ sunDir.set(...(th.sdir||[-.5,.42,.35])).normalize();WU.uSun.value.copy(sunDir);sunL.position.copy(sunDir).multiplyScalar(120);sunDisk.scale.setScalar(th.moon?.5:th.sdir?1.35:1);
 }
-
+const mixC=(a,b,t)=>'#'+new T.Color(a).lerp(new T.Color(b),t).getHexString();
+// the same track at sunset or at night: same layout, new sky, light and water
+function timeTheme(th,tod){
+ if(!tod||tod==='day'||(th.stars&&tod==='night'))return th;const t=Object.assign({},th);
+ if(tod==='sunset')Object.assign(t,{top:mixC(th.top,'#4b3f8f',.65),hor:mixC(th.hor,'#ff9a52',.75),fog:mixC(th.fog,'#e99a78',.65),sun:'#ffb06a',hs:mixC(th.hs,'#ffc49a',.6),hg:mixC(th.hg,'#5a3a3a',.4),deep:mixC(th.deep,'#24365e',.35),shal:mixC(th.shal,'#d9846a',.3),foam:mixC(th.foam,'#ffd9c2',.5),cloud:mixC(th.cloud,'#ff9f80',.55),hi:(th.hi||.8)*.85,di:(th.di||.8)*.95,sdir:[-.62,.1,.78],stars:0});
+ else Object.assign(t,{top:'#060d2a',hor:mixC(th.hor,'#26306e',.85),fog:mixC(th.fog,'#151c46',.85),sun:'#cfdcff',hs:'#5867a8',hg:'#12172c',deep:mixC(th.deep,'#020c1a',.8),shal:mixC(th.shal,'#0a4f66',.75),foam:mixC(th.foam,'#6fcfe6',.6),cloud:mixC(th.cloud,'#2a3168',.75),hi:.55,di:.3,stars:1,moon:1,fogN:th.fogN*.8,fogF:th.fogF*.85,sdir:[.4,.5,-.5],nightGlow:1});
+ return t}
 /* ================= geometry helpers ================= */
 const GE={box:new T.BoxGeometry(1,1,1),cyl:new T.CylinderGeometry(1,1,1,7),cyl12:new T.CylinderGeometry(1,1,1,12),cone:new T.ConeGeometry(1,1,7),cone4:new T.ConeGeometry(1,1,4),ico:new T.IcosahedronGeometry(1,0),dod:new T.DodecahedronGeometry(1,0)};
 GE.arch=new T.TorusGeometry(1,.07,6,18,Math.PI);GE.ring=new T.TorusGeometry(1,.42,6,10);
@@ -645,7 +720,7 @@ function liveryTex(P,D){const k=P.id+'|'+D.id;if(texCache[k])return texCache[k];
 const urlCache={};
 function liveryURL(P,D){const k=P.id+'|'+D.id;if(urlCache[k])return urlCache[k];const cv=document.createElement('canvas');cv.width=128;cv.height=32;drawLivery(cv.getContext('2d'),P,D);return urlCache[k]=cv.toDataURL()}
 const paintOf=id=>PAINTS.find(p=>p.id===id)||PAINTS[0], decalOf=id=>DECALS.find(p=>p.id===id)||DECALS[0];
-function buildSki(id,paintId,decalId,suit,helmet){
+function buildSki(id,paintId,decalId,suit,helmet,ex){
  const d=skiDef(id),P=paintOf(paintId),D=decalOf(decalId),L=d.L,W=d.W,F=(d.f||'').split(' '),H=.66;
  const g=new T.Group(),body=new T.Group();g.add(body);g.rotation.order='YXZ';
  const sh=new T.Shape();sh.moveTo(-L/2,.14);sh.lineTo(L*.3,0);sh.lineTo(L/2,.36+(L>3.2?.06:0));sh.lineTo(L*.36,.6);sh.lineTo(-L*.1,H);sh.lineTo(-L/2,.6);sh.lineTo(-L/2,.14);
@@ -676,14 +751,24 @@ function buildSki(id,paintId,decalId,suit,helmet){
  if(has('tri')){add(GE.cyl,'#e8b62c',0,1.15,-L*.46,.05,.9,.05,0,0,0,gold);add(GE.box,'#e8b62c',0,1.42,-L*.46,.62,.06,.06,0,0,0,gold);for(const s of[-1,0,1])add(GE.cone4,'#e8b62c',s*.28,1.62,-L*.46,.06,.32,.06,0,0,0,gold);add(GE.box,'#e8b62c',0,.68,L*.05,W*.9,.04,L*.7,0,0,0,gold)}
  // rider
  const rider=new T.Group();body.add(rider);rider.position.set(0,.75,-L*.12);
- const sm=phong(suit||'#2b3a44'),hm=phong(helmet||P.a),skin=phong('#c98f63'),vest=phong('#ff9f1c');
+ ex=ex||{};
+ const sm=phong(suit||'#2b3a44'),hm=phong(helmet||P.a),skin=phong('#c98f63'),vest=phong(ex.vest||'#ff9f1c');
  const rp=(geom,m,x,y,z,sx,sy,sz,rx,ry,rz)=>{const o=new T.Mesh(geom,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(rx||0,ry||0,rz||0);rider.add(o);return o};
- rp(GE.box,sm,.16,.18,.12,.16,.16,.6,.25);rp(GE.box,sm,-.16,.18,.12,.16,.16,.6,.25);
+ const legs=[rp(GE.box,sm,.16,.18,.12,.16,.16,.6,.25),rp(GE.box,sm,-.16,.18,.12,.16,.16,.6,.25)];
  rp(GE.box,sm,.17,-.05,.42,.14,.38,.14);rp(GE.box,sm,-.17,-.05,.42,.14,.38,.14);
  rp(GE.box,vest,0,.55,.05,.46,.5,.3,.4);
- rp(GE.box,sm,.28,.62,.32,.11,.11,.55,.55,-.2);rp(GE.box,sm,-.28,.62,.32,.11,.11,.55,.55,.2);
+ const arms=[rp(GE.box,sm,.28,.62,.32,.11,.11,.55,.55,-.2),rp(GE.box,sm,-.28,.62,.32,.11,.11,.55,.55,.2)];
  rp(GE.ico,hm,0,.98,.22,.23,.24,.25);
  rp(GE.box,phong('#1d2b33',{metal:1}),0,.96,.4,.3,.12,.08);
+ // helmet styles from the outfit shop
+ const am=phong(ex.ha||'#ffffff',{metal:ex.hs==='crown'});
+ if(ex.hs==='stripe')rp(GE.box,am,0,1.2,.2,.09,.06,.46);
+ else if(ex.hs==='crest')for(let k=0;k<5;k++)rp(GE.box,am,0,1.24+(k===2?.03:0),.02+k*.09,.06,.16-Math.abs(k-2)*.025,.08);
+ else if(ex.hs==='fin')rp(GE.cone4,am,0,1.34,.14,.04,.3,.2,-.3);
+ else if(ex.hs==='horns')for(const s of[-1,1])rp(GE.cone,am,s*.25,1.13,.2,.05,.24,.05,0,0,-s*.9);
+ else if(ex.hs==='bubble'){const bm=new T.MeshPhongMaterial({color:ex.ha||'#7fd8ff',transparent:true,opacity:.35,shininess:90,flatShading:true,depthWrite:false});rp(GE.ico,bm,0,.98,.24,.36,.37,.37)}
+ else if(ex.hs==='crown'){rp(GE.cyl,am,0,1.17,.22,.17,.08,.17);for(let k=0;k<5;k++){const a=k/5*6.283;rp(GE.cone,am,Math.cos(a)*.15,1.27,.22+Math.sin(a)*.15,.04,.12,.04)}}
+ rider.userData={by:rider.position.y,arms,legs,ax:arms.map(a=>a.rotation.x),lx:legs.map(l=>l.rotation.x)};
  g.userData={body,rider};return g;
 }
 
@@ -816,8 +901,8 @@ function makeTrack(race){
  return{N,len,seg:len/N,px,pz,tx,tz,sx,sz,cv:c,cx,cz};
 }
 function bannerTex(){const cv=document.createElement('canvas');cv.width=128;cv.height=16;const c=cv.getContext('2d');for(let y=0;y<16;y+=4)for(let x=0;x<128;x+=4){c.fillStyle=((x+y)/4)%2?'#1d2b33':'#ffffff';c.fillRect(x,y,4,4)}const t=new T.CanvasTexture(cv);t.magFilter=t.minFilter=T.NearestFilter;t.generateMipmaps=false;return t}
-function buildRaceWorld(race){
- const th=race.reg.th;clearWorld();setTheme(th);
+function buildRaceWorld(race,tod){
+ const th=timeTheme(race.reg.th,tod);clearWorld();setTheme(th);
  const r=rng(race.seed*7+3),TR=makeTrack(race),N=TR.N,w=race.w,o=race.obs;
  const B=new Batch(r),Gl=new Batch(r,.02);
  const W={tr:TR,w,th,col:[],obs:[],ramps:[],pads:[],bobs:[],smoke:[],anim:[]};
@@ -825,7 +910,7 @@ function buildRaceWorld(race){
  const nearTrack=(x,z,i0,span)=>{let m=1e9;for(let k=-span;k<=span;k++){const i=((i0+k)%N+N)%N,d=(TR.px[i]-x)**2+(TR.pz[i]-z)**2;if(d<m)m=d}return Math.sqrt(m)};
  const minD=(x,z)=>{let m=1e9;for(let i=0;i<N;i+=2){const d=(TR.px[i]-x)**2+(TR.pz[i]-z)**2;if(d<m)m=d}return Math.sqrt(m)};
  // edge buoys
- for(let i=0;i<N;i+=6)for(const sd of[-1,1]){const[x,z]=at(i,sd*(w/2+1));if(nearTrack(x,z,i,45)<w/2-.5)continue;const c=(i/6)%2?th.acc:'#ffd23f';B.add(GE.cyl,c,x,.3,z,0,.5,1.3,.5);B.add(GE.cyl,'#ffffff',x,.8,z,0,.52,.3,.52);B.add(GE.cone,c,x,1.3,z,0,.5,.6,.5);W.col.push({x,z,r:.55,t:'soft'})}
+ for(let i=0;i<N;i+=6)for(const sd of[-1,1]){const[x,z]=at(i,sd*(w/2+1));if(nearTrack(x,z,i,45)<w/2-.5)continue;const c=(i/6)%2?th.acc:'#ffd23f';B.add(GE.cyl,c,x,.3,z,0,.5,1.3,.5);B.add(GE.cyl,'#ffffff',x,.8,z,0,.52,.3,.52);(th.nightGlow?Gl:B).add(GE.cone,c,x,1.3,z,0,.5,.6,.5);W.col.push({x,z,r:.55,t:'soft'})}
  const used=[];const free=(x,z,rad)=>used.every(u=>(u[0]-x)**2+(u[1]-z)**2>(u[2]+rad+6)**2);
  const pickI=straight=>{for(let k=0;k<80;k++){const i=30+Math.floor(r()*(N-90));if(straight&&TR.cv[i]>.3)continue;return i}return 30+Math.floor(r()*(N-90))};
  const ryAt=i=>Math.atan2(TR.tx[i],TR.tz[i]);
@@ -897,12 +982,13 @@ function buildLobby(){
 function lobbyView(){
  if(tab==='dealer'&&pvSki)return{id:pvSki,paint:S.skis[pvSki]?S.skis[pvSki].paint:'white',decal:S.skis[pvSki]?S.skis[pvSki].decal:'none'};
  const id=S.cur||'drift',cfg=S.skis[id]||{paint:'white',decal:'none'};
- if(tab==='paint')return{id,paint:pvPaint||cfg.paint,decal:pvDecal||cfg.decal};
- return{id,paint:cfg.paint,decal:cfg.decal};
+ const su=tab==='paint'&&pvSuit||S.suit,he=tab==='paint'&&pvHelmet||S.helmet;
+ if(tab==='paint')return{id,paint:pvPaint||cfg.paint,decal:pvDecal||cfg.decal,suit:su,helmet:he};
+ return{id,paint:cfg.paint,decal:cfg.decal,suit:su,helmet:he};
 }
-function showSki(){if(mode!=='lobby'&&mode!=='splash')return;const v=lobbyView(),k=v.id+v.paint+v.decal;if(k===L.key&&L.ski)return;L.key=k;
+function showSki(){if(mode!=='lobby'&&mode!=='splash')return;const v=lobbyView(),k=v.id+v.paint+v.decal+(v.suit||S.suit)+(v.helmet||S.helmet);if(k===L.key&&L.ski)return;L.key=k;
  if(L.ski){world.remove(L.ski);L.ski.traverse(o=>{if(o.geometry&&!o.geometry.userData.keep&&!Object.values(GE).includes(o.geometry))o.geometry.dispose();if(o.material)(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose())})}
- L.ski=buildSki(v.id,v.paint,v.decal,'#2b3a44');L.ski.rotation.y=-2.0;world.add(L.ski)}
+ const of=outfitFor(v.paint,v.suit||S.suit,v.helmet||S.helmet);L.ski=buildSki(v.id,v.paint,v.decal,of.suit,of.helmet,of.ex);L.ski.rotation.y=-2.0;world.add(L.ski)}
 Object.values(GE).forEach(g=>g.userData.keep=1);
 
 /* ================= input ================= */
@@ -919,44 +1005,58 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(typeof touchCl
 
 /* ================= race ================= */
 let G=null,mode='splash';
-function startRace(gi,net){
- const race=RACES[gi];if(!race||!S.cur)return;
- $('#lt').textContent=(net?'Online race · ':'Travelling to ')+race.reg.name;$('#ls').textContent=race.reg.where+' · '+race.name;$('#loading').hidden=false;$('#lobby').hidden=true;closeModal();
- setTimeout(()=>{try{beginRace(race,net)}catch(e){console.error(e);$('#loading').hidden=true;backToLobby();toast('Something went wrong loading that race')}},60);
+const shopPaints=()=>PAINTS.filter(p=>p.boss==null);
+function outfitFor(paintId,suitId,helmId){const su=suitOf(suitId),he=helmOf(helmId);return{suit:su.c,helmet:he.c||paintOf(paintId).a,ex:{vest:su.v,hs:he.s,ha:he.a||he.c}}}
+function startRace(gi,net,opts){
+ const race=RACES[gi];if(!race||!S.cur)return;opts=opts||{};
+ $('#lt').textContent=(net?'Online race · ':opts.tt?'Time trial · ':opts.cup?'Cup race · ':'Travelling to ')+race.reg.name;$('#ls').textContent=race.reg.where+' · '+race.name;$('#loading').hidden=false;$('#lobby').hidden=true;closeModal();
+ setTimeout(()=>{try{beginRace(race,net,opts)}catch(e){console.error(e);$('#loading').hidden=true;backToLobby();toast('Something went wrong loading that race')}},60);
 }
-function beginRace(race,net){
+function makeGhostMesh(gd){const m=buildSki(gd.ski,gd.paint,gd.decal,'#9fe8ff','#9fe8ff');
+ m.traverse(o=>{if(!o.material)return;const conv=x=>{const n=new T.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.32,depthWrite:false});x.dispose();return n};o.material=Array.isArray(o.material)?o.material.map(conv):conv(o.material)});return m}
+function beginRace(race,net,opts){
+ opts=opts||{};
  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();L.ski=null;mode='race';cam.clearViewOffset();
- const W=buildRaceWorld(race),TR=W.tr,N=TR.N,r=rng(race.seed+99);
- const roster=[...NPCS].sort(()=>r()-.5).slice(0,5);
- const tops=[1.04,1.02,1,.985,.965].sort(()=>r()-.5);
- const racers=[];const tier=race.tier,cnt=net?net.grid.length:6;
+ const tod=net?(net.tod||'day'):(S.tod||'day');
+ const W=buildRaceWorld(race,tod),TR=W.tr,N=TR.N,r=rng(race.seed+99),cup=opts.cup||null,boss=cup?BOSSES[race.tier]:null;
+ let roster=[...NPCS].sort(()=>r()-.5).slice(0,5);
+ if(cup)roster=cup.roster.map(n=>NPCS.find(x=>x.n===n)).concat([{n:boss.n,c:boss.c,boss:1}]);
+ const tops=[1.04,1.02,1,.985,.965].sort(()=>r()-.5),POOL=shopPaints();
+ const racers=[];const tier=race.tier,cnt=net?net.grid.length:opts.tt?1:6;
  for(let k=0;k<cnt;k++){
-  const row=Math.floor(k/2),lat=(k%2?1:-1)*race.w*.18,idx=N-8-row*7,ge=net?net.grid[k]:null;
-  const isP=net?ge.id===NET.me:k===4;let o;
-  if(isP){const cfg=S.skis[S.cur];o={name:'You',col:net?ge.col:'#ffffff',ski:S.cur,paint:cfg.paint,decal:cfg.decal,suit:net?ge.col:'#2b3a44',helmet:paintOf(cfg.paint).a,st:stats(S.cur,cfg.up)}}
-  else if(net&&!(ge.ai&&NET.host)){o={name:ge.name,col:ge.col,ski:ge.ski,paint:ge.paint,decal:ge.decal,suit:ge.col,helmet:ge.col,st:stats(ge.ski,{}),net:true}}
-  else{const ri=net?k%5:k>4?k-1:k,n=net?{n:ge.name,c:ge.col}:roster[ri];let ti=0;SKIS.forEach((s,j)=>{if(s.top<=race.ai*1.03)ti=j});ti=Math.max(0,ti-(r()<.4?1:0));const P=PAINTS[Math.floor(r()*PAINTS.length)];
-   const sk=race.sk,top=race.ai*tops[ri];
-   o={name:n.n,col:n.c,ski:net?ge.ski:SKIS[ti].id,paint:net?ge.paint:P.id,decal:net?ge.decal:DECALS[Math.floor(r()*DECALS.length)].id,suit:n.c,helmet:n.c,st:{top,acc:11.5+tier*2.6+r()*1.5,turn:1.12+tier*.07,grip:1.1+tier*.08,nit:1+tier*.1},
-    ai:{base:(r()*2-1)*race.w*.22,want:0,lane:lat,wob:(1-sk)*race.w*.1,wf:.25+r()*.4,ph:r()*6,aware:.75+sk*.25,skill:sk,t:0,bt:0,top}}}
-  const m=buildSki(o.ski,o.paint,o.decal,o.suit,o.helmet);world.add(m);
+  const row=Math.floor(k/2),lat=opts.tt?0:(k%2?1:-1)*race.w*.18,idx=N-8-row*7,ge=net?net.grid[k]:null;
+  const isP=net?ge.id===NET.me:opts.tt?true:k===4;let o;
+  if(isP){const cfg=S.skis[S.cur],of=outfitFor(cfg.paint,S.suit,S.helmet);o={name:'You',col:net?ge.col:'#ffffff',ski:S.cur,paint:cfg.paint,decal:cfg.decal,suit:of.suit,helmet:of.helmet,ex:of.ex,st:stats(S.cur,cfg.up)}}
+  else if(net&&!(ge.ai&&NET.host)){const of=ge.ai?{suit:ge.col,helmet:ge.col}:outfitFor(ge.paint,ge.suit,ge.helmet);o={name:ge.name,col:ge.col,ski:ge.ski,paint:ge.paint,decal:ge.decal,suit:of.suit,helmet:of.helmet,ex:of.ex,st:stats(ge.ski,{}),net:true}}
+  else{const ri=net?k%5:k>4?k-1:k,n=net?{n:ge.name,c:ge.col}:roster[ri];let ti=0;SKIS.forEach((s,j)=>{if(s.top<=race.ai*(n.boss?1.09:1.03))ti=j});ti=Math.max(0,ti-(!n.boss&&r()<.4?1:0));const P=POOL[Math.floor(r()*POOL.length)];
+   const sk=n.boss?Math.min(.97,race.sk+.1):race.sk,top=race.ai*(n.boss?1.065:tops[ri]);
+   o={name:n.n,col:n.c,boss:!!n.boss,ski:net?ge.ski:SKIS[ti].id,paint:net?ge.paint:n.boss?'boss-'+race.reg.id:P.id,decal:net?ge.decal:n.boss?'stars':DECALS[Math.floor(r()*DECALS.length)].id,suit:n.boss?boss.suit:n.c,helmet:n.boss?boss.hel[0]:n.c,ex:n.boss?{vest:boss.vest,hs:boss.hel[1],ha:boss.hel[2]}:null,
+    st:{top,acc:(11.5+tier*2.6+r()*1.5)*(n.boss?1.08:1),turn:1.12+tier*.07,grip:1.1+tier*.08,nit:(1+tier*.1)*(n.boss?1.2:1)},
+    ai:{base:(r()*2-1)*race.w*.22,want:0,lane:lat,wob:(1-sk)*race.w*.1,wf:.25+r()*.4,ph:r()*6,aware:n.boss?.99:.75+sk*.25,skill:sk,t:0,bt:0,top}}}
+  const m=buildSki(o.ski,o.paint,o.decal,o.suit,o.helmet,o.ex);world.add(m);
   const x=TR.px[idx]+TR.sx[idx]*lat,z=TR.pz[idx]+TR.sz[idx]*lat,h=Math.atan2(TR.tx[idx],TR.tz[idx]);
-  const rc={id:ge?ge.id:null,pname:ge?(isP?cleanName(S.name):ge.name):o.name,net:!!o.net,name:o.name,col:o.col,isP,mesh:m,x,z,y:0,vy:0,h,vx:0,vz:0,sp:0,air:false,airT:0,onRamp:null,pad:0,padRef:null,st:o.st,nitMax:3*o.st.nit,nit:1.5*o.st.nit,regen:.12*o.st.nit,boosting:false,idx,prog:idx-N,fin:false,ft:0,bump:0,steerV:0,thr:0,ai:o.ai||null,stuck:0,len:skiDef(o.ski).L,wrong:0,lastLap:0};
+  const rc={id:ge?ge.id:null,pname:ge?(isP?cleanName(S.name):ge.name):o.name,net:!!o.net,boss:!!o.boss,name:o.name,col:o.col,isP,mesh:m,x,z,y:0,vy:0,h,vx:0,vz:0,sp:0,air:false,airT:0,onRamp:null,pad:0,padRef:null,st:o.st,nitMax:3*o.st.nit,nit:1.5*o.st.nit,regen:.12*o.st.nit,boosting:false,idx,prog:idx-N,fin:false,ft:0,bump:0,steerV:0,thr:0,ai:o.ai||null,stuck:0,len:skiDef(o.ski).L,wrong:0,lastLap:0,trick:null};
   if(rc.ai)rc.ai.want=rc.ai.lane;
   racers.push(rc);
  }
  const player=racers.find(x=>x.isP);
  player.ai={base:0,want:0,lane:0,wob:0,wf:.3,ph:0,aware:1,skill:.7,t:0,bt:0,top:player.st.top*.85};
- G={race,W,racers,player,state:net?'wait':'count',online:!!net,cd:3.6,lastBeep:4,time:0,paused:false,camH:player.h,shake:0,msgT:0,place:cnt,doneT:0,boardT:0,smokeT:0,netT:0,waitT:0};
+ G={race,W,racers,player,tod,state:net?'wait':'count',online:!!net,cup,boss:cup?racers.find(x=>x.boss):null,tauntT:6,cd:3.6,lastBeep:4,time:0,paused:false,camH:player.h,shake:0,msgT:0,place:cnt,doneT:0,boardT:0,smokeT:0,netT:0,waitT:0};
+ if(opts.tt){const gd=loadGhost(race.id);G.tt={ghost:gd,gm:null,rec:[],laps:[],lapT:0,tg:ttTargets(race),best:S.tt[race.id]?S.tt[race.id].t:null};if(gd){G.tt.gm=makeGhostMesh(gd);world.add(G.tt.gm)}}
  cam.position.set(player.x-Math.sin(player.h)*14,6,player.z-Math.cos(player.h)*14);
  drawMiniBase();
  $('#loading').hidden=true;$('#hud').hidden=false;$('#hSub').textContent='';
  engineStart();musicPlay(S.raceM);
  if(net){msg('Waiting for riders',race.name+' · '+race.laps+' laps',99);if(NET.host){if(NET.race)NET.race.ready.H=true}else toHost({t:'ready'})}
+ else if(cup)msg(REGIONS[race.tier].name+' Cup · race '+(cup.k+1)+' of 3',boss.n+': "'+boss.hi+'"',3.4);
+ else if(opts.tt)msg('Time trial',G.tt.ghost?'Race your ghost · best '+fmtT(G.tt.ghost.t):race.name+' · set your first time',3);
  else msg('Get ready',race.name+' · '+race.laps+' laps');
 }
-function msg(t,sub,dur){$('#hMsg').textContent=t||'';$('#hSub').textContent=sub||'';if(G)G.msgT=dur||1.6}
-function respawn(rc,manual){const TR=G.W.tr;if(manual){if(rc.resetCD>0){msg('','Reset recharging',.6);return}rc.resetCD=3;rc.frz=1}const i=manual?rc.idx:(rc.idx+2)%TR.N;rc.x=TR.px[i];rc.z=TR.pz[i];rc.h=Math.atan2(TR.tx[i],TR.tz[i]);rc.sp=0;rc.vx=rc.vz=0;rc.air=false;rc.onRamp=null;rc.vy=0;rc.stuck=0;
+/* time trial ghosts live in their own browser storage key per track, apart from the main save */
+const GKEY='wakeRiders.ghost.';
+function loadGhost(id){try{const g=JSON.parse(localStorage.getItem(GKEY+id));return g&&Array.isArray(g.s)?g:null}catch(e){return null}}
+function saveGhost(id,g){try{localStorage.setItem(GKEY+id,JSON.stringify(g))}catch(e){}}function msg(t,sub,dur){$('#hMsg').textContent=t||'';$('#hSub').textContent=sub||'';if(G)G.msgT=dur||1.6}
+function respawn(rc,manual){const TR=G.W.tr;if(manual){if(rc.resetCD>0){msg('','Reset recharging',.6);return}rc.resetCD=3;rc.frz=1}const i=manual?rc.idx:(rc.idx+2)%TR.N;rc.x=TR.px[i];rc.z=TR.pz[i];rc.h=Math.atan2(TR.tx[i],TR.tz[i]);rc.sp=0;rc.vx=rc.vz=0;rc.air=false;rc.onRamp=null;rc.vy=0;rc.stuck=0;rc.trick=null;
  let d=i-rc.idx;if(d<-TR.N/2)d+=TR.N;rc.prog+=d;rc.idx=i}
 function aiInput(rc,dt){
  const W=G.W,TR=W.tr,N=TR.N,ai=rc.ai,w=W.w;
@@ -1060,13 +1160,13 @@ function phys(rc,inp,dt){
  rc.x+=rc.vx*dt;rc.z+=rc.vz*dt;
  const wh=waveH(rc.x,rc.z);
  // ramps
- if(rc.onRamp){const p=rc.onRamp,[a,b]=inRect(rc,p);if(Math.abs(b)<p.W/2+.5&&a>-p.L/2&&a<p.L/2){rc.y=.3+(a+p.L/2)/p.L*p.H}else{rc.onRamp=null;if(a>=p.L/2){rc.air=true;rc.vy=Math.min(13,4+Math.max(0,rc.sp)*.28);rc.airT=0;if(rc.isP)SFX.whoosh()}}}
+ if(rc.onRamp){const p=rc.onRamp,[a,b]=inRect(rc,p);if(Math.abs(b)<p.W/2+.5&&a>-p.L/2&&a<p.L/2){rc.y=.3+(a+p.L/2)/p.L*p.H}else{rc.onRamp=null;if(a>=p.L/2){rc.air=true;rc.vy=Math.min(13,4+Math.max(0,rc.sp)*.28);rc.airT=0;startTrick(rc);if(rc.isP)SFX.whoosh()}}}
  else if(!rc.air){for(const p of W.ramps){const[a,b]=inRect(rc,p);if(Math.abs(b)<p.W/2&&a>-p.L/2&&a<p.L/2-1&&(rc.vx*p.tx+rc.vz*p.tz)>5){rc.onRamp=p;break}}}
  // pads
  if(!rc.air)for(const p of W.pads){const[a,b]=inRect(rc,p);if(Math.abs(b)<p.W/2&&Math.abs(a)<p.L/2){if(rc.padRef!==p){rc.padRef=p;rc.pad=1.6;rc.sp=Math.max(rc.sp,rc.st.top*1.05);if(rc.isP){SFX.whoosh();msg('','Boost!',.8)}}}else if(rc.padRef===p&&Math.abs(a)>p.L)rc.padRef=null}
  // vertical
- if(rc.air){rc.vy-=24*dt;rc.y+=rc.vy*dt;rc.airT+=dt;if(rc.y<=wh){rc.air=false;rc.vy=0;rc.y=wh;splash(rc.x,wh,rc.z,18,1);rc.sp*=.95;
-   if(rc.isP)rumble(.4,.5,140);if(rc.airT>.5){rc.nit=Math.min(rc.nitMax,rc.nit+rc.airT*.6);if(rc.isP){msg('','Big air! +nitro',1.2);SFX.splash(1)}}}}
+ if(rc.air){rc.vy-=24*dt;rc.y+=rc.vy*dt;rc.airT+=dt;if(rc.trick)rc.trick.p=Math.min(1,rc.airT/rc.trick.D);if(rc.y<=wh){rc.air=false;rc.vy=0;rc.y=wh;splash(rc.x,wh,rc.z,18,1);rc.sp*=.95;
+   if(rc.isP)rumble(.4,.5,140);if(rc.airT>.5){rc.nit=Math.min(rc.nitMax,rc.nit+rc.airT*.6);if(rc.isP){msg('','Big air! +nitro',1.2);SFX.splash(1)}}landTrick(rc)}}
  else if(!rc.onRamp)rc.y=damp(rc.y,wh+.05,12,dt);
  // progress
  let best=rc.idx,bd=1e12;for(let k=-15;k<=40;k++){const i=((rc.idx+k)%N+N)%N,dx=TR.px[i]-rc.x,dz=TR.pz[i]-rc.z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=i}}
@@ -1084,11 +1184,36 @@ function racerPairs(){const R=G.racers;for(let i=0;i<R.length;i++)for(let j=i+1;
  // a remote rider's position belongs to their own computer, so only the local ski gets pushed
  const ka=a.net?0:b.net?1:.5,kb=1-ka,d=Math.sqrt(d2)||.01,nx=dx/d,nz=dz/d,o=2.2-d;a.x+=nx*o*ka;a.z+=nz*o*ka;b.x-=nx*o*kb;b.z-=nz*o*kb;
  const rv=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(rv<0){a.vx-=rv*nx*1.2*ka;a.vz-=rv*nz*1.2*ka;b.vx+=rv*nx*1.2*kb;b.vz+=rv*nz*1.2*kb}if((a.isP||b.isP)&&G.shake<.15){G.shake=.15;SFX.hit(.3)}}}}
+/* ---- air tricks ---- */
+const easeIO=p=>p<.5?2*p*p:1-2*(1-p)*(1-p),hump=p=>Math.sin(Math.PI*clamp(p,0,1)),TAU=Math.PI*2;
+function trickPose(id,p){const e=easeIO(clamp(p,0,1)),s=hump(p),o={rx:0,ry:0,rz:0,lift:0,lean:0,arm:0,leg:0};
+ switch(id){
+  case'spin':o.ry=-TAU*e;break; case'tornado':o.ry=-2*TAU*e;break; case'barrel':o.rz=TAU*e;break;
+  case'cork':o.ry=TAU*e;o.rz=-TAU*e;break; case'backflip':o.rx=-TAU*e;break; case'front':o.rx=TAU*e;break; case'double':o.rx=-2*TAU*e;break;
+  case'nohands':o.arm=s;o.lift=.1*s;break; case'seat':o.lift=.55*s;o.arm=.45*s;break; case'lazy':o.lean=-1.1*s;o.leg=.7*s;break;
+  case'superman':o.lift=.5*s;o.lean=-1.35*s;o.leg=-.8*s;o.arm=.35*s;break; case'heel':o.lift=.45*s;o.leg=s;o.arm=.6*s;break}
+ return o}
+const _te=new T.Euler(0,0,0,'YXZ'),_tq=new T.Quaternion(),_tv1=new T.Vector3(),_tv2=new T.Vector3();
+function poseSki(m,bx,h,bz,tp){
+ const rd=m.userData.rider,u=rd&&rd.userData;
+ if(!tp){m.rotation.set(bx,h,bz);if(u&&u.posed){u.posed=false;rd.position.y=u.by;rd.rotation.x=0;u.arms.forEach((a,i)=>a.rotation.x=u.ax[i]);u.legs.forEach((l,i)=>l.rotation.x=u.lx[i])}return}
+ m.rotation.set(bx+tp.rx,h+tp.ry,bz+tp.rz);
+ // flip around the middle of the ski, not its keel
+ if(tp.rx||tp.rz){_te.set(bx,h,bz);_tv1.set(0,.8,0).applyQuaternion(_tq.setFromEuler(_te));_tv2.set(0,.8,0).applyQuaternion(_tq.setFromEuler(m.rotation));m.position.add(_tv1.sub(_tv2))}
+ if(u){u.posed=true;rd.position.y=u.by+tp.lift;rd.rotation.x=tp.lean;u.arms.forEach((a,i)=>a.rotation.x=u.ax[i]-2.3*tp.arm);u.legs.forEach((l,i)=>l.rotation.x=u.lx[i]-1.2*tp.leg)}}
+function startTrick(rc){
+ const air=(rc.vy+Math.sqrt(rc.vy*rc.vy+48*Math.max(0,rc.y)))/24,D=Math.max(.45,air*.85);let id=null;
+ if(rc.isP){const eq=S.trickEq.filter(t=>S.tricks.includes(t));if(eq.length)id=eq[Math.floor(Math.random()*eq.length)]}
+ else if(!rc.net&&Math.random()<(rc.boss?1:.45))id=TRICKS[Math.floor(Math.random()*(rc.boss?TRICKS.length:7))].id;
+ rc.trick=id?{id,D,p:0}:null}
+function landTrick(rc){const t=rc.trick&&trickOf(rc.trick.id);rc.trick=null;if(!t||!rc.isP)return;
+ rc.nit=Math.min(rc.nitMax,rc.nit+t.n);msg('',t.name+'! +nitro',1.3);SFX.coin()}
 function visuals(rc,dt){
- const m=rc.mesh,fx=Math.sin(rc.h),fz=Math.cos(rc.h);m.position.set(rc.x,rc.y,rc.z);m.rotation.y=rc.h;
+ const m=rc.mesh,fx=Math.sin(rc.h),fz=Math.cos(rc.h);m.position.set(rc.x,rc.y,rc.z);
  let pitch;if(rc.air)pitch=-clamp(rc.vy*.035,-.45,.45);else{const hf=waveH(rc.x+fx*1.5,rc.z+fz*1.5),hb=waveH(rc.x-fx*1.5,rc.z-fz*1.5);pitch=-(hf-hb)*.3-.08*clamp(rc.sp/30,0,1)}
  if(rc.onRamp)pitch=-Math.atan(rc.onRamp.H/rc.onRamp.L);
- m.rotation.x=damp(m.rotation.x,pitch,8,dt);m.rotation.z=damp(m.rotation.z,rc.steerV*.38*clamp(rc.sp/18,0,1),6,dt);
+ rc.bx=damp(rc.bx||0,pitch,8,dt);rc.bz=damp(rc.bz||0,rc.steerV*.38*clamp(rc.sp/18,0,1),6,dt);
+ poseSki(m,rc.bx,rc.h,rc.bz,rc.trick?trickPose(rc.trick.id,rc.trick.p):null);
  m.userData.rider.rotation.z=damp(m.userData.rider.rotation.z,rc.steerV*.25,6,dt);
  if(!rc.air&&Math.abs(rc.sp)>3){const bx=rc.x-fx*rc.len*.5,bz=rc.z-fz*rc.len*.5,wy=rc.y+.1,s=Math.abs(rc.sp);
   emit(bx+(Math.random()-.5)*.8,wy,bz+(Math.random()-.5)*.8,-fx*1.5+(Math.random()-.5)*2.5,.6+Math.random(),-fz*1.5+(Math.random()-.5)*2.5,.8,.35+Math.random()*.3,PC.foam,6);
@@ -1111,16 +1236,19 @@ function raceUpdate(dt){
   phys(rc,inp,dt);rc.thr=inp.thr;
   if(racing&&!rc.isP){if(rc.sp<3&&!rc.air)rc.stuck+=dt;else rc.stuck=0;if(rc.stuck>2.5)respawn(rc)}
   if(!rc.fin&&rc.prog>=laps*N){rc.fin=true;rc.ft=G.time}
-  if(rc.isP&&!rc.fin){const lap=Math.floor(rc.prog/N)+1;if(lap>rc.lastLap){if(rc.lastLap>0){if(lap===laps)msg('Final lap!','',1.5);else msg('Lap '+lap,'',1.2);SFX.coin()}rc.lastLap=lap}}
+  if(rc.isP&&!rc.fin){const lap=Math.floor(rc.prog/N)+1;if(lap>rc.lastLap){if(rc.lastLap>0){if(G.tt)ttSplit(false);else if(lap===laps)msg('Final lap!','',1.5);else msg('Lap '+lap,'',1.2);SFX.coin()}rc.lastLap=lap}}
   visuals(rc,dt);
  }
+ if(G.tt){const tt=G.tt;if(racing&&!p.fin)while(tt.rec.length/4*.1<=G.time)tt.rec.push(Math.round(p.x*10),Math.round(p.z*10),Math.round(p.y*10),Math.round(p.h*100));
+  if(tt.gm){const g=tt.ghost.s,f=G.time*10,i=Math.floor(f),n=g.length/4;if(i+1<n){const a=f-i,j=i*4,k=j+4,h0=g[j+3]/100;tt.gm.visible=true;tt.gm.position.set(lerp(g[j],g[k],a)/10,lerp(g[j+2],g[k+2],a)/10,lerp(g[j+1],g[k+1],a)/10);tt.gm.rotation.set(0,h0+wrapA(g[k+3]/100-h0)*a,0)}else tt.gm.visible=false}}
  racerPairs();
  const order=G.online?netOrder():[...G.racers].sort((a,b)=>(b.fin-a.fin)||(a.fin?a.ft-b.ft:b.prog-a.prog));
  G.order=order;
  if(G.state==='race'){G.place=order.indexOf(p)+1;
-  if(p.fin){G.state='done';G.doneT=0;if(G.online)msg('Finished!',fmtT(p.ft)+' · waiting for the other riders',4);else msg(G.place===1?'You win!':G.place+ord(G.place)+' place','Finished in '+fmtT(p.ft),3);SFX.buy()}}
+  if(p.fin){G.state='done';G.doneT=0;if(G.tt){ttSplit(true);msg('Finished!',fmtT(p.ft),3)}else if(G.online)msg('Finished!',fmtT(p.ft)+' · waiting for the other riders',4);else msg(G.place===1?'You win!':G.place+ord(G.place)+' place','Finished in '+fmtT(p.ft),3);SFX.buy()}}
  if(G.state==='done'){G.doneT+=dt;if(G.online)G.place=order.indexOf(p)+1;else if(G.doneT>3&&!G.shown){G.shown=true;finishRace()}}
  if(G.online)netTick(dt);
+ if(G.cup&&G.boss&&G.state==='race'){G.tauntT-=dt;const ahead=order.indexOf(G.boss)<order.indexOf(p);if(G.bossAhead!=null&&ahead!==G.bossAhead&&G.tauntT<=0){const b=BOSSES[G.race.tier];msg('',b.n+': "'+(ahead?b.pass:b.passed)+'"',2.4);G.tauntT=9}G.bossAhead=ahead}
  // wrong way
  if(G.state==='race'){const fw=p.vx*TR.tx[p.idx]+p.vz*TR.tz[p.idx];p.wrong=fw<-4?p.wrong+dt:0;if(p.wrong>1){$('#hMsg').textContent='Wrong way!';$('#hSub').textContent='Press R to reset';G.msgT=.3}}
  animDecor(W.anim,dt);
@@ -1143,10 +1271,11 @@ const hudEl={pos:$('#hPos'),ord:$('#hOrd'),lap:$('#hLap'),time:$('#hTime'),spd:$
 const setT=(el,v)=>{if(el.textContent!==v)el.textContent=v};
 function hud(dt){
  const p=G.player,laps=G.race.laps,N=G.W.tr.N,pl=G.state==='done'?G.place:G.order.indexOf(p)+1;
- setT(hudEl.pos,String(pl));setT(hudEl.ord,ord(pl)+' / '+G.order.length);setT(hudEl.lap,Math.min(laps,Math.max(1,Math.floor(p.prog/N)+1))+'/'+laps);setT(hudEl.time,fmtT(G.state==='done'?p.ft:G.time));
+ if(G.tt){setT(hudEl.pos,'');setT(hudEl.ord,'Time trial')}else{setT(hudEl.pos,String(pl));setT(hudEl.ord,ord(pl)+' / '+G.order.length)}setT(hudEl.lap,Math.min(laps,Math.max(1,Math.floor(p.prog/N)+1))+'/'+laps);setT(hudEl.time,fmtT(G.state==='done'?p.ft:G.time));
  setT(hudEl.spd,String(Math.round(Math.abs(p.sp)*3.6)));hudEl.nit.style.width=(p.nit/p.nitMax*100).toFixed(1)+'%';hudEl.nit.style.opacity=p.nLock?.35:1;
  if(G.msgT>0){G.msgT-=dt;if(G.msgT<=0){hudEl.msg.textContent='';hudEl.sub.textContent=''}}
- G.boardT-=dt;if(G.boardT<=0){G.boardT=.3;hudEl.board.innerHTML=G.order.map((r,i)=>`<div class="${r.isP?'me':''}"><b>${i+1}</b><i style="background:${r.col}"></i>${esc(r.name)}</div>`).join('')}
+ G.boardT-=dt;if(G.boardT<=0&&G.tt){G.boardT=.5;const tg=G.tt.tg;hudEl.board.innerHTML=(G.tt.best?`<div class="me"><b>Best</b>${fmtT(G.tt.best)}</div>`:'')+[[3,tg.g],[2,tg.s],[1,tg.b]].map(([m,t])=>`<div><b>${MEDALS[m]}</b>${fmtT(t)}</div>`).join('')}
+ if(G.boardT<=0){G.boardT=.3;hudEl.board.innerHTML=G.order.map((r,i)=>`<div class="${r.isP?'me':''}"><b>${i+1}</b><i style="background:${r.col}"></i>${esc(r.name)}</div>`).join('')}
  drawMini();touchHud();
 }
 const mini=$('#mini'),mctx=mini.getContext('2d');let miniBase=null,miniT=null;
@@ -1164,7 +1293,8 @@ function togglePause(){if(!G)return;
  <div class="kbd" style="margin-top:10px"><span><kbd>W</kbd><kbd>S</kbd></span><span>Throttle and brake</span><span><kbd>A</kbd><kbd>D</kbd></span><span>Steer</span><span><kbd>Space</kbd></span><span>Nitro boost (refills over time and from big jumps)</span><span><kbd>R</kbd></span><span>Reset onto the course</span><span><kbd>C</kbd></span><span>Switch camera</span></div>
  <div class="btns"><button data-m="resume">Resume</button><button class="ghost" data-m="restart">Restart</button><button class="danger" data-m="quit">Quit to lobby</button></div>`)}else closeModal()}
 function finishRace(){
- const race=G.race,place=G.place,base=reward(race,place);let bonus=0,notes=[];
+ if(G.tt){ttFinish();return}
+ const race=G.race,place=G.place,base=Math.round(reward(race,place)*todMult(race,G.tod)/10)*10;let bonus=0,notes=[];
  if(place===1&&!S.wins[race.id]){bonus=Math.round(reward(race,1)*.5/10)*10;S.wins[race.id]=1}
  S.coins+=base+bonus;S.best[race.id]=Math.min(S.best[race.id]||9,place);
  if(place<=3&&race.gi===S.unl&&race.gi<RACES.length-1){S.unl++;const nx=RACES[S.unl];notes.push(nx.reg!==race.reg?'New destination unlocked: '+nx.reg.name+', '+nx.reg.where+'!':'Next race unlocked: '+nx.name);}
@@ -1174,12 +1304,40 @@ function finishRace(){
  const order=G.order;
  const rows=order.map((r,i)=>`<tr class="${r.isP?'me':''}"><td>${i+1}${ord(i+1)}</td><td>${esc(r.name)}</td><td>${r.fin?fmtT(r.ft):'Still racing'}</td></tr>`).join('');
  const next=RACES[race.gi+1],canNext=next&&next.gi<=S.unl;
- showModal(`<h2>${place===1?'Victory!':place<=3?'Podium finish!':place+ord(place)+' place'}</h2><p>${esc(race.name)} · ${esc(race.reg.name)}</p>
+ let title=place===1?'Victory!':place<=3?'Podium finish!':place+ord(place)+' place',cupH='',btns=`${canNext?'<button data-m="next">Next race</button>':''}<button class="ghost" data-m="restart">Race again</button><button class="ghost" data-m="quit">Back to lobby</button>`;
+ if(G.cup){const cp=G.cup,b=BOSSES[race.tier],reg=race.reg;
+  order.forEach((r,i)=>{const k=r.isP?'You':r.name;cp.pts[k]=(cp.pts[k]||0)+CUPPTS[i]});
+  const st=Object.entries(cp.pts).sort((a,c)=>c[1]-a[1]||(a[0]==='You'?-1:c[0]==='You'?1:0));
+  cupH=`<h3 style="margin:12px 0 6px">${esc(reg.name)} Cup · after race ${cp.k+1} of 3</h3><table class="res">${st.map(([n,p],i)=>`<tr class="${n==='You'?'me':''}"><td>${i+1}${ord(i+1)}</td><td>${esc(n)}${n===b.n?' (rival)':''}</td><td>${p} pts</td></tr>`).join('')}</table>`;
+  if(cp.k>=2){const won=st[0][0]==='You',first=won&&!S.cups[reg.id];let prize=0;
+   if(won){prize=cupPrize(race.tier,first);S.coins+=prize;if(first){S.cups[reg.id]=1;const pid='boss-'+reg.id;if(!S.paints.includes(pid))S.paints.push(pid)}save();SFX.buy()}
+   title=won?'Cup champion!':'The cup is over';
+   cupH+=won?`<div class="earn">${coinI} +${fmt(prize)} cup prize</div><div class="note">${esc(b.n)}: "${esc(b.lose)}"</div>${first?`<div class="note">New paint unlocked: ${esc(b.pn)}. Find it in the paint shop.</div>`:''}`
+    :`<div class="note warn">${esc(b.n)}: "${esc(b.win)}"</div><p>Score the most points across all 3 races to win the cup.</p>`;
+   btns=`<button data-m="cupAgain">${won?'Race the cup again':'Try the cup again'}</button><button class="ghost" data-m="quit">Back to lobby</button>`}
+  else btns=`<button data-m="cupNext">Next cup race</button><button class="ghost" data-m="quit">Quit the cup</button>`}
+ showModal(`<h2>${title}</h2><p>${esc(race.name)} · ${esc(race.reg.name)}${G.tod!=='day'?' · '+todOf(G.tod).name:''}</p>
  <table class="res">${rows}</table>
  <div class="earn">${coinI} +${fmt(base)}${bonus?` <small style="font-family:Nunito;font-size:16px">+${fmt(bonus)} first win bonus</small>`:''}</div>
- ${notes.map(n=>`<div class="note">${esc(n)}</div>`).join('')}
- <div class="btns">${canNext?'<button data-m="next">Next race</button>':''}<button class="ghost" data-m="restart">Race again</button><button class="ghost" data-m="quit">Back to lobby</button></div>`);
+ ${notes.map(n=>`<div class="note">${esc(n)}</div>`).join('')}${cupH}
+ <div class="btns">${btns}</div>`);
 }
+function startCup(ri){if(!S.cur)return;const roster=[...NPCS].sort(()=>Math.random()-.5).slice(0,4).map(n=>n.n);startRace(REGIONS[ri].races[0].gi,null,{cup:{ri,k:0,pts:{},roster}})}
+function ttSplit(final){const tt=G.tt,sp=G.time-tt.lapT;tt.lapT=G.time;tt.laps.push(sp);const gl=tt.ghost&&tt.ghost.laps&&tt.ghost.laps[tt.laps.length-1],d=gl!=null?sp-gl:null;
+ if(!final)msg(tt.laps.length+1===G.race.laps?'Final lap!':'Lap '+(tt.laps.length+1),'Last lap '+fmtT(sp)+(d!=null?' ('+(d<=0?'-':'+')+Math.abs(d).toFixed(2)+'s vs ghost)':''),2.2)}
+function ttFinish(){
+ const race=G.race,tt=G.tt,t=G.player.ft,prev=S.tt[race.id],tg=tt.tg,medal=t<=tg.g?3:t<=tg.s?2:t<=tg.b?1:0,pm=prev?prev.m||0:0,nb=!prev||t<prev.t;
+ let coins=0;for(let m=pm+1;m<=medal;m++)coins+=reward(race,4-m);
+ S.tt[race.id]={t:nb?r2(t):prev.t,m:Math.max(pm,medal)};S.coins+=coins;save();if(coins)SFX.buy();else SFX.coin();
+ if(nb)saveGhost(race.id,{t:r2(t),ski:S.cur,paint:S.skis[S.cur].paint,decal:S.skis[S.cur].decal,laps:tt.laps.map(r2),s:tt.rec});
+ const diff=prev?t-prev.t:null,have=S.tt[race.id].m;
+ showModal(`<h2>${nb?'New best time!':'Time trial'}</h2><p>${esc(race.name)} · ${esc(race.reg.name)}</p>
+ <div class="earn">${fmtT(t)}${diff!=null?` <small style="font-family:Nunito;font-size:16px">${diff<=0?'-':'+'}${Math.abs(diff).toFixed(2)}s vs your best</small>`:''}</div>
+ <table class="res">${[3,2,1].map(m=>`<tr class="${medal===m?'me':''}"><td>${MEDALS[m]}</td><td>${fmtT(m===3?tg.g:m===2?tg.s:tg.b)}</td><td>${have>=m?'Earned':'Not yet'}</td></tr>`).join('')}</table>
+ ${tt.laps.length?`<p><small>Laps: ${tt.laps.map(fmtT).join(' · ')}</small></p>`:''}
+ ${coins?`<div class="earn">${coinI} +${fmt(coins)} medal bonus</div>`:''}
+ ${nb?'<div class="note">Your ghost is saved. Race it next time!</div>':''}
+ <div class="btns"><button data-m="restart">Try again</button><button class="ghost" data-m="quit">Back to lobby</button></div>`)}
 function backToLobby(){closeModal();engineStop();G=null;mode='lobby';$('#hud').hidden=true;$('#lobby').hidden=false;buildLobby();musicPlay(M.preview||S.lobbyM);refreshUI();applyView()}
 
 /* ================= modal / toast ================= */
@@ -1189,7 +1347,9 @@ function closeModal(){modal.hidden=true;mbox.innerHTML='';dlgCb=null}
 function confirmBox(title,text,ok,cb){dlgCb=cb;showModal(`<h2>${esc(title)}</h2><p>${text}</p><div class="btns"><button data-m="ok">${esc(ok)}</button><button class="ghost" data-m="cancel">Cancel</button></div>`)}
 mbox.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const a=b.dataset.m;SFX.click();
  if(a==='resume')togglePause();
- else if(a==='restart'){const gi=G.race.gi;closeModal();engineStop();startRace(gi)}
+ else if(a==='restart'){const gi=G.race.gi,o=G.tt?{tt:1}:G.cup?{cup:G.cup}:null;closeModal();engineStop();startRace(gi,null,o)}
+ else if(a==='cupNext'){const cp=G.cup;cp.k++;closeModal();engineStop();startRace(REGIONS[cp.ri].races[cp.k].gi,null,{cup:cp})}
+ else if(a==='cupAgain'){const ri=G.cup.ri;closeModal();engineStop();startCup(ri)}
  else if(a==='next'){const gi=G.race.gi+1;closeModal();engineStop();startRace(gi)}
  else if(a==='quit')backToLobby();
  else if(a==='netQuit')netQuitRace();
@@ -1200,7 +1360,7 @@ mbox.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)ret
 let toastT=null;function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2400)}
 
 /* ================= lobby UI ================= */
-let tab='tour',pvSki=null,pvPaint=null,pvDecal=null,tourReg=null;
+let tab='tour',pvSki=null,pvPaint=null,pvDecal=null,pvSuit=null,pvHelmet=null,tourReg=null;
 const regOpen=ri=>REGIONS[ri].races[0].gi<=S.unl;
 function statRows(st,ghost){const row=(n,v,max,gv,lab)=>`<span>${n}</span><div class="sbar">${gv!=null?`<b style="width:${clamp(gv/max*100,3,100)}%"></b>`:''}<i style="width:${clamp(v/max*100,3,100)}%"></i></div><span class="v">${lab}</span>`;
  return`<div class="stats">${row('Top speed',st.top,100,ghost&&ghost.top,Math.round(st.top*3.6)+' km/h')}${row('Acceleration',st.acc,45,ghost&&ghost.acc,st.acc.toFixed(1))}${row('Handling',st.turn,2.3,ghost&&ghost.turn,st.turn.toFixed(2))}${row('Nitro',st.nit,3.3,ghost&&ghost.nit,(3*st.nit).toFixed(1)+'s')}</div>`}
@@ -1211,17 +1371,23 @@ function mapSvg(sel){
  const pins=REGIONS.map((g,i)=>{const open=regOpen(i),done=g.races.every(r=>S.best[r.id]===1),[x,y]=g.xy;const fill=!open?'#a9a49a':done?'#ffc533':i===sel?'#ff6a4d':'#ffffff';
   return`<g class="pin" data-a="region" data-v="${i}" role="button" tabindex="0" aria-label="${esc(g.name)}"><circle cx="${x}" cy="${y}" r="${i===sel?20:15}" fill="${fill}" stroke="#1d2b33" stroke-width="5"/><text x="${x}" y="${y+5}" text-anchor="middle" style="font-size:16px">${i+1}</text><text x="${clamp(x+g.lab[0],70,930)}" y="${y+g.lab[1]}" text-anchor="middle">${esc(g.name)}</text></g>`}).join('');
  return`<svg class="map" viewBox="0 0 1000 480" role="img" aria-label="World tour map"><rect width="1000" height="480" fill="#47c6d6"/>${land.map(d=>`<path d="${d}" fill="#f5dca3" stroke="#1d2b33" stroke-width="4" stroke-linejoin="round"/>`).join('')}<path d="${route}" fill="none" stroke="#ffffff" stroke-width="5" stroke-dasharray="4 14" stroke-linecap="round"/>${pins}</svg>`}
-function pTour(){
- if(tourReg==null){const cur=RACES[Math.min(S.unl,RACES.length-1)];tourReg=cur.tier}
+function todRow(g){const night=g&&g.th.stars;return`<div class="chips" style="align-items:center;margin-bottom:12px"><b style="margin-right:4px">Time of day</b>${TODS.filter(t=>!(night&&t.id==='night')).map(t=>{const lab=night&&t.id==='day'?'Night':t.name,m=g?todMult(g.races[0],t.id):t.m;return`<button class="sm ${S.tod===t.id||(night&&t.id==='day'&&S.tod==='night')?'on':'ghost'}" data-a="tod" data-v="${t.id}">${lab}${m>1?' · +'+Math.round((m-1)*100)+'% coins':''}</button>`}).join('')}</div>`}
+function cupCard(ri){const g=REGIONS[ri],last=g.races[2],open=S.best[last.id]<=3,b=BOSSES[ri],won=S.cups[g.id];
+ return`<div class="race ${open?'':'locked'}" style="background:${open?'#fff8dc':''}"><div><h4>${esc(g.name)} Cup</h4><div class="meta">All 3 races back to back. Points for every finish: ${CUPPTS.join(', ')}.</div><div class="meta">Rival boss: <b>${esc(b.n)}</b></div>
+  <div class="pay"><span>Win ${fmt(cupPrize(ri,!won))}</span>${won?'':`<span>+ ${esc(b.pn)} paint</span>`}</div></div>
+  <div style="text-align:right">${won?'<div class="badge gold" style="margin-bottom:6px">Cup won</div>':''}${open?`<button data-a="cup" data-v="${ri}" ${S.cur?'':'disabled'}>Start cup</button>`:`<span class="badge lock">Podium in ${esc(last.name)} unlocks</span>`}</div></div>`}
+function pTour(){ if(tourReg==null){const cur=RACES[Math.min(S.unl,RACES.length-1)];tourReg=cur.tier}
  const g=REGIONS[tourReg],open=regOpen(tourReg),myTop=S.cur?stats(S.cur,S.skis[S.cur].up).top:0;
  let h=mapSvg(tourReg)+`<div class="reg"><h3>${esc(g.name)}</h3><p><b>${esc(g.where)}</b> · ${esc(g.blurb)}</p><small>Suggested ride: ${esc(g.rec)}</small></div>`;
  if(!S.cur)h+=`<div class="note" style="margin-bottom:12px">Buy your first jet ski at the dealer to start racing.</div>`;
+ h+=todRow(g);
  g.races.forEach(r=>{const un=r.gi<=S.unl,best=S.best[r.id],ob=r.obs;
   const feats=[ob.sla&&'slalom buoys',ob.ramp&&'jumps',ob.pad&&'boost pads',ob.rock&&(g.th.kind==='reef'?'coral heads':'rocks'),ob.log&&'logs',ob.ice&&'icebergs'].filter(Boolean).join(', ');
   const prev=RACES[r.gi-1];
-  h+=`<div class="race ${un?'':'locked'}"><div><h4>${esc(r.name)}</h4><div class="meta">${r.laps} laps · rivals around ${Math.round(r.ai*3.6)} km/h${myTop?` · you ${Math.round(myTop*3.6)}`:''}</div><div class="meta">${esc(feats)}</div>
+  h+=`<div class="race ${un?'':'locked'}"><div><h4>${esc(r.name)}</h4><div class="meta">${r.laps} laps · rivals around ${Math.round(r.ai*3.6)} km/h${myTop?` · you ${Math.round(myTop*3.6)}`:''}</div><div class="meta">${esc(feats)}</div>${un&&S.tt[r.id]?`<div class="meta">Time trial best ${fmtT(S.tt[r.id].t)}${S.tt[r.id].m?' · '+MEDALS[S.tt[r.id].m]+' medal':''}</div>`:''}
    <div class="pay"><span>1st ${fmt(reward(r,1))}</span><span>2nd ${fmt(reward(r,2))}</span><span>3rd ${fmt(reward(r,3))}</span>${S.wins[r.id]?'':`<span>first win +${fmt(Math.round(reward(r,1)*.5/10)*10)}</span>`}</div></div>
-   <div style="text-align:right">${best?`<div class="badge ${best===1?'gold':''}" style="margin-bottom:6px">Best ${best}${ord(best)}</div>`:''}${un?`<button data-a="race" data-v="${r.gi}" ${S.cur?'':'disabled'}>Race</button>`:`<span class="badge lock">Top 3 in ${esc(prev?prev.name:'')} unlocks</span>`}</div></div>`});
+   <div style="text-align:right">${best?`<div class="badge ${best===1?'gold':''}" style="margin-bottom:6px">Best ${best}${ord(best)}</div>`:''}${un?`<button data-a="race" data-v="${r.gi}" ${S.cur?'':'disabled'}>Race</button><br><button class="sm ghost" style="margin-top:8px" data-a="tt" data-v="${r.gi}" ${S.cur?'':'disabled'}>Time trial</button>`:`<span class="badge lock">Top 3 in ${esc(prev?prev.name:'')} unlocks</span>`}</div></div>`});
+ h+=cupCard(tourReg);
  if(!open)h+=`<p><small>Finish on the podium in the previous region's final race to travel here.</small></p>`;
  return h}
 function pGarage(){
@@ -1231,6 +1397,8 @@ function pGarage(){
   <h3>${esc(d.name)}</h3><p>${esc(d.blurb)}</p>${statRows(st,max)}<p><small>Light bars show this ski fully upgraded.</small></p><h3>Upgrades</h3>`;
  UPS.forEach(u=>{const l=cfg.up[u.id]||0,cost=l<5?upCost(d,l):0;h+=`<div class="up"><div><h4>${esc(u.name)}</h4><small>${esc(u.desc)}</small><div class="pips">${[0,1,2,3,4].map(k=>`<i class="${k<l?'on':''}"></i>`).join('')}</div></div>
   <button data-a="up" data-v="${u.id}" ${l>=5||S.coins<cost?'disabled':''}>${l>=5?'Maxed':'Upgrade · '+fmt(cost)}</button></div>`});
+ h+=`<h3>Air tricks</h3><p><small>Equip up to 3 (${S.trickEq.length}/3 equipped). Every time you launch off a ramp, you do one of your equipped tricks at random, and landing it refills some nitro. Press Preview to watch one.</small></p>`;
+ TRICKS.forEach(t=>{const own=S.tricks.includes(t.id),eq=S.trickEq.includes(t.id);h+=`<div class="up"><div><h4>${esc(t.name)}</h4><small>+${t.n}s nitro when you land it</small></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="sm ghost" data-a="pvTrick" data-v="${t.id}">Preview</button>${own?`<button class="sm ${eq?'on':'ghost'}" data-a="eqTrick" data-v="${t.id}">${eq?'Equipped':'Equip'}</button>`:`<button class="sm" data-a="buyTrick" data-v="${t.id}" ${S.coins<t.price?'disabled':''}>Buy · ${fmt(t.price)}</button>`}</div></div>`});
  return h}
 function pDealer(){
  return SKIS.map(s=>{const own=!!S.skis[s.id];return`<article class="card ${pvSki===s.id?'sel':''}" data-a="pv" data-v="${s.id}"><h3>${esc(s.name)}</h3><p>${esc(s.blurb)}</p>${statRows(stats(s.id,{}))}
@@ -1240,8 +1408,10 @@ function pPaint(){
  if(!S.cur)return noSki();
  const cfg=S.skis[S.cur],curP=paintOf(pvPaint||cfg.paint);
  let h=`<p>Click a swatch to preview it on your ${esc(skiDef(S.cur).name)}. Paint and decals you buy work on every ski you own.</p><h3>Paint</h3><div class="grid">`;
- h+=PAINTS.map(p=>{const own=S.paints.includes(p.id),eq=cfg.paint===p.id;return`<div class="sw ${(pvPaint||cfg.paint)===p.id?'sel':''}"><button class="dot" data-a="pvPaint" data-v="${p.id}" style="background:${swatchBg(p)}" aria-label="Preview ${esc(p.name)}"></button><b>${esc(p.name)}</b><small>${own?(eq?'Equipped':'Owned'):fmt(p.price)+' coins'}</small>${eq?'':own?`<button class="sm" data-a="eqPaint" data-v="${p.id}">Equip</button>`:`<button class="sm" data-a="buyPaint" data-v="${p.id}" ${S.coins<p.price?'disabled':''}>Buy</button>`}</div>`}).join('')+'</div><h3>Decals</h3><div class="grid">';
+ h+=PAINTS.map(p=>{const own=S.paints.includes(p.id),eq=cfg.paint===p.id;return`<div class="sw ${(pvPaint||cfg.paint)===p.id?'sel':''}"><button class="dot" data-a="pvPaint" data-v="${p.id}" style="background:${swatchBg(p)}" aria-label="Preview ${esc(p.name)}"></button><b>${esc(p.name)}</b><small>${own?(eq?'Equipped':'Owned'):p.boss!=null?'Win the '+esc(REGIONS[p.boss].name)+' Cup':fmt(p.price)+' coins'}</small>${eq?'':own?`<button class="sm" data-a="eqPaint" data-v="${p.id}">Equip</button>`:p.boss!=null?'':`<button class="sm" data-a="buyPaint" data-v="${p.id}" ${S.coins<p.price?'disabled':''}>Buy</button>`}</div>`}).join('')+'</div><h3>Decals</h3><div class="grid">';
  h+=DECALS.map(d=>{const own=S.decals.includes(d.id),eq=cfg.decal===d.id;return`<div class="sw ${(pvDecal||cfg.decal)===d.id?'sel':''}"><button class="dot" data-a="pvDecal" data-v="${d.id}" style="background-image:url(${liveryURL(curP,d)})" aria-label="Preview ${esc(d.name)}"></button><b>${esc(d.name)}</b><small>${own?(eq?'Equipped':'Owned'):fmt(d.price)+' coins'}</small>${eq?'':own?`<button class="sm" data-a="eqDecal" data-v="${d.id}">Equip</button>`:`<button class="sm" data-a="buyDecal" data-v="${d.id}" ${S.coins<d.price?'disabled':''}>Buy</button>`}</div>`}).join('')+'</div>';
+ h+='<h3>Rider suits</h3><div class="grid">'+SUITS.map(s=>{const own=S.suits.includes(s.id),eq=S.suit===s.id;return`<div class="sw ${(pvSuit||S.suit)===s.id?'sel':''}"><button class="dot" data-a="pvSuit" data-v="${s.id}" style="background:linear-gradient(135deg,${s.c} 60%,${s.v} 60%)" aria-label="Preview ${esc(s.name)}"></button><b>${esc(s.name)}</b><small>${own?(eq?'Wearing':'Owned'):fmt(s.price)+' coins'}</small>${eq?'':own?`<button class="sm" data-a="eqSuit" data-v="${s.id}">Wear</button>`:`<button class="sm" data-a="buySuit" data-v="${s.id}" ${S.coins<s.price?'disabled':''}>Buy</button>`}</div>`}).join('');
+ h+='</div><h3>Helmets</h3><div class="grid">'+HELMETS.map(x=>{const own=S.helmets.includes(x.id),eq=S.helmet===x.id,hc=x.c||curP.a;return`<div class="sw ${(pvHelmet||S.helmet)===x.id?'sel':''}"><button class="dot" data-a="pvHelmet" data-v="${x.id}" style="background:radial-gradient(circle at 50% 62%,${hc} 42%,transparent 43%),${x.a&&x.s!=='plain'?`linear-gradient(90deg,transparent 46%,${x.a} 46%,${x.a} 54%,transparent 54%),`:''}#d9eef2" aria-label="Preview ${esc(x.name)}"></button><b>${esc(x.name)}</b><small>${own?(eq?'Wearing':'Owned'):fmt(x.price)+' coins'}</small>${eq?'':own?`<button class="sm" data-a="eqHelmet" data-v="${x.id}">Wear</button>`:`<button class="sm" data-a="buyHelmet" data-v="${x.id}" ${S.coins<x.price?'disabled':''}>Buy</button>`}</div>`}).join('')+'</div>';
  return h}
 const playI='<svg width="18" height="18" viewBox="0 0 18 18"><path d="M4 2l12 7-12 7z" fill="#fff" stroke="#1d2b33" stroke-width="2" stroke-linejoin="round"/></svg>',stopI='<svg width="18" height="18" viewBox="0 0 18 18"><rect x="3" y="3" width="12" height="12" rx="2" fill="#fff" stroke="#1d2b33" stroke-width="2"/></svg>';
 function pMusic(){
@@ -1262,7 +1432,7 @@ function pSettings(){
  <h3>Tips</h3><p>Hold <kbd>W</kbd> or <kbd>R2</kbd> as the countdown hits GO for a perfect start. Ramps give big air, and long jumps refill your nitro. Boost pads give a free burst of speed.</p>
 ${pInstall()}
  <h3>Your save</h3><p>Progress saves automatically in this browser on this device, with no login. Clearing your browser data erases it.</p><button class="danger" data-a="reset">Reset all progress</button>`}
-const TABS={tour:['World tour','Travel the globe and race the locals',pTour],garage:['Garage','Upgrade your ride',pGarage],dealer:['Dealer','New jet skis, fresh off the boat',pDealer],paint:['Paint shop','Liveries and decals',pPaint],music:['Music','Laid-back beach tunes for the lobby and races',pMusic],online:['Online','Race your friends with a room code',pOnline],settings:['Settings','Look, controls and save',pSettings]};
+const TABS={tour:['World tour','Travel the globe and race the locals',pTour],garage:['Garage','Upgrade your ride',pGarage],dealer:['Dealer','New jet skis, fresh off the boat',pDealer],paint:['Paint shop','Liveries, decals and rider outfits',pPaint],music:['Music','Laid-back beach tunes for the lobby and races',pMusic],online:['Online','Race your friends with a room code',pOnline],settings:['Settings','Look, controls and save',pSettings]};
 function renderPanel(){const t=TABS[tab];if(!t){$('#panel').hidden=true;return}$('#panel').hidden=false;$('#ph').textContent=t[0];$('#psub').textContent=t[1];const pb=$('#pb'),sc=pb.scrollTop;pb.innerHTML=t[2]();pb.scrollTop=sc;
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
  const vm=$('#vMus'),vs=$('#vSfx');if(vm)vm.oninput=()=>{S.set.mus=+vm.value;if(A.ctx)A.mus.gain.value=S.set.mus*.8;save()};if(vs)vs.oninput=()=>{S.set.sfx=+vs.value;if(A.ctx)A.sfx.gain.value=S.set.sfx;save()}
@@ -1271,7 +1441,7 @@ function renderCard(){const c=$('#skiCard');if(!S.cur){c.innerHTML=`<h3>Welcome,
  const d=skiDef(S.cur),st=stats(S.cur,S.skis[S.cur].up),nx=RACES[Math.min(S.unl,RACES.length-1)];
  c.innerHTML=`<h3>${esc(d.name)}</h3><small>${Math.round(st.top*3.6)} km/h top speed · ${esc(paintOf(S.skis[S.cur].paint).name)}</small><button class="go" data-a="race" data-v="${nx.gi}">Race: ${esc(nx.name)}</button><small>${esc(nx.reg.name)} · 1st pays ${fmt(reward(nx,1))} coins</small>`}
 function refreshUI(){$('#coinN').textContent=fmt(S.coins);netProf();if(mode==='lobby'){renderPanel();renderCard();showSki()}}
-function openTab(t,force){const leaving=tab;tab=(tab===t&&!force)?null:t;if(leaving==='music'&&tab!=='music'&&M.preview){M.preview=null;musicPlay(S.lobbyM)}if(tab!=='dealer')pvSki=null;if(tab!=='paint'){pvPaint=null;pvDecal=null}renderPanel();showSki();applyView()}
+function openTab(t,force){const leaving=tab;tab=(tab===t&&!force)?null:t;if(leaving==='music'&&tab!=='music'&&M.preview){M.preview=null;musicPlay(S.lobbyM)}if(tab!=='dealer')pvSki=null;if(tab!=='paint'){pvPaint=null;pvDecal=null;pvSuit=null;pvHelmet=null}renderPanel();showSki();applyView()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){SFX.click();openTab(b.dataset.tab)}});
 function coinsPop(){const c=$('#coins');c.classList.remove('pop');void c.offsetWidth;c.classList.add('pop')}
 function spend(n){if(S.coins<n){SFX.no();toast('Not enough coins yet. Win some races!');return false}S.coins-=n;SFX.buy();coinsPop();return true}
@@ -1285,6 +1455,7 @@ function act(a,v){
   case 'netLeave':netReset();NET.err='';netRender();break;
   case 'netCopy':{const code=NET.code;(navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>toast('Code '+code+' copied. Send it to your friends!')).catch(()=>toast('Your room code is '+code));break}
   case 'netFill':if(NET.host){NET.fill=!NET.fill;roomSync()}break;
+  case 'netTod':if(NET.host){NET.tod=todOf(v).id;roomSync()}break;
   case 'netRace':hostStart(+v);break;
   case 'netVoteStart':hostVoteStart();break;
   case 'netVote':netVote(+v);break;
@@ -1294,7 +1465,19 @@ function act(a,v){
   case 'up':{const cfg=S.skis[S.cur],l=cfg.up[v]||0;if(l>=5)return;const c=upCost(skiDef(S.cur),l);if(!spend(c))return;cfg.up[v]=l+1;save();refreshUI();break}
   case 'pvPaint':pvPaint=v;renderPanel();showSki();break;
   case 'pvDecal':pvDecal=v;renderPanel();showSki();break;
-  case 'buyPaint':{const p=paintOf(v);if(!spend(p.price))return;S.paints.push(v);S.skis[S.cur].paint=v;pvPaint=null;save();refreshUI();toast(p.name+' applied');break}
+  case 'tod':S.tod=v;save();renderPanel();break;
+  case 'tt':if(NET.st==='room'){toast('Leave your online room to race the World tour');return}startRace(+v,null,{tt:1});break;
+  case 'cup':if(NET.st==='room'){toast('Leave your online room to race the World tour');return}startCup(+v);break;
+  case 'pvTrick':L.trick={id:v,p:0};break;
+  case 'buyTrick':{const t=trickOf(v);if(!t||S.tricks.includes(v)||!spend(t.price))return;S.tricks.push(v);if(S.trickEq.length<3)S.trickEq.push(v);save();refreshUI();toast(t.name+' learned!'+(S.trickEq.includes(v)?' It is equipped.':' Equip it to use it.'));L.trick={id:v,p:0};break}
+  case 'eqTrick':{if(!S.tricks.includes(v))return;if(S.trickEq.includes(v))S.trickEq=S.trickEq.filter(x=>x!==v);else if(S.trickEq.length>=3){toast('You can equip 3 tricks. Unequip one first.');SFX.no();return}else S.trickEq.push(v);save();renderPanel();break}
+  case 'pvSuit':pvSuit=v;renderPanel();showSki();break;
+  case 'pvHelmet':pvHelmet=v;renderPanel();showSki();break;
+  case 'buySuit':{const s=suitOf(v);if(S.suits.includes(v)||!spend(s.price))return;S.suits.push(v);S.suit=v;pvSuit=null;save();refreshUI();toast(s.name+' suit on!');break}
+  case 'buyHelmet':{const x=helmOf(v);if(S.helmets.includes(v)||!spend(x.price))return;S.helmets.push(v);S.helmet=v;pvHelmet=null;save();refreshUI();toast(x.name+' helmet on!');break}
+  case 'eqSuit':if(S.suits.includes(v)){S.suit=v;pvSuit=null;save();refreshUI()}break;
+  case 'eqHelmet':if(S.helmets.includes(v)){S.helmet=v;pvHelmet=null;save();refreshUI()}break;
+  case 'buyPaint':{const p=paintOf(v);if(p.boss!=null)return;if(!spend(p.price))return;S.paints.push(v);S.skis[S.cur].paint=v;pvPaint=null;save();refreshUI();toast(p.name+' applied');break}
   case 'buyDecal':{const d=decalOf(v);if(!spend(d.price))return;S.decals.push(v);S.skis[S.cur].decal=v;pvDecal=null;save();refreshUI();toast(d.name+' applied');break}
   case 'eqPaint':S.skis[S.cur].paint=v;pvPaint=null;save();refreshUI();break;
   case 'eqDecal':S.skis[S.cur].decal=v;pvDecal=null;save();refreshUI();break;
@@ -1328,8 +1511,8 @@ function loadPeer(){if(window.__FakePeer||window.Peer)return Promise.resolve();
  return peerLoad}
 const PeerCls=()=>window.__FakePeer||window.Peer;
 const roomId=c=>'wakeriders-v'+NETV+'-'+c.toLowerCase();
-function myProf(){const c=S.skis[S.cur]||{};return{name:cleanName(S.name),ski:S.cur,paint:c.paint,decal:c.decal}}
-function cleanProf(d){return{name:cleanName(d.name),ski:skiDef(d.ski).id,paint:paintOf(d.paint).id,decal:decalOf(d.decal).id}}
+function myProf(){const c=S.skis[S.cur]||{};return{name:cleanName(S.name),ski:S.cur,paint:c.paint,decal:c.decal,suit:S.suit,helmet:S.helmet}}
+function cleanProf(d){return{name:cleanName(d.name),ski:skiDef(d.ski).id,paint:paintOf(d.paint).id,decal:decalOf(d.decal).id,suit:suitOf(d.suit).id,helmet:helmOf(d.helmet).id}}
 function netRender(){if(mode==='lobby'&&tab==='online')renderPanel()}
 function netReset(){clearTimeout(NET.vt);clearTimeout(NET.jt);const p=NET.peer;
  Object.assign(NET,{st:'off',host:false,code:'',peer:null,conns:{},hc:null,me:null,players:[],vote:null,race:null,racing:false,places:[],sent:''});
@@ -1379,20 +1562,20 @@ function hostDrop(c){const id=c.pid;if(!id||!NET.host||NET.conns[id]!==c)return;
  if(G&&G.online){const rc=G.racers.find(r=>r.id===id);if(rc&&!rc.gone){goneRacer(rc);bcast({t:'gone',id})}}
  roomSync();if(pl)toast(pl.name+' left the room')}
 function roomSync(){if(!NET.host)return;const v=NET.vote;
- bcast({t:'room',players:NET.players,fill:NET.fill,racing:!!NET.race,vote:v?{opts:v.opts,votes:v.votes,left:Math.max(0,(v.ends-performance.now())/1000)}:null});netRender()}
+ bcast({t:'room',players:NET.players,fill:NET.fill,tod:NET.tod||'day',racing:!!NET.race,vote:v?{opts:v.opts,votes:v.votes,left:Math.max(0,(v.ends-performance.now())/1000)}:null});netRender()}
 const hostPool=()=>RACES.filter(r=>r.gi<=S.unl);
 function hostStart(gi,via){
  if(!NET.host||NET.race||!RACES[gi]||!S.cur)return;
  if(NET.players.length<2){toast('You need at least one more rider in the room');return}
  clearTimeout(NET.vt);NET.vote=null;
  const race=RACES[gi],r=rng((Math.random()*2e9)>>>0);
- const grid=NET.players.map(p=>({id:p.id,name:p.name,col:p.col,ski:p.ski,paint:p.paint,decal:p.decal}));
+ const grid=NET.players.map(p=>({id:p.id,name:p.name,col:p.col,ski:p.ski,paint:p.paint,decal:p.decal,suit:p.suit,helmet:p.helmet}));
  if(NET.fill){const np=[...NPCS].sort(()=>r()-.5);let ti=0;SKIS.forEach((s,j)=>{if(s.top<=race.ai*1.03)ti=j});
-  for(let k=0;grid.length<6;k++){const n=np[k];grid.push({id:'a'+k,ai:1,name:n.n,col:n.c,ski:SKIS[Math.max(0,ti-(r()<.4?1:0))].id,paint:PAINTS[Math.floor(r()*PAINTS.length)].id,decal:DECALS[Math.floor(r()*DECALS.length)].id})}}
+  for(let k=0;grid.length<6;k++){const n=np[k];grid.push({id:'a'+k,ai:1,name:n.n,col:n.c,ski:SKIS[Math.max(0,ti-(r()<.4?1:0))].id,paint:shopPaints()[Math.floor(r()*shopPaints().length)].id,decal:DECALS[Math.floor(r()*DECALS.length)].id})}}
  grid.sort(()=>r()-.5);
  NET.race={gi,ready:{H:true}};NET.places=[];
- bcast({t:'start',gi,grid,via:via||''});roomSync();
- engineStop();startRace(gi,{grid})}
+ const tod=NET.tod||'day';bcast({t:'start',gi,grid,tod,via:via||''});roomSync();
+ engineStop();startRace(gi,{grid,tod})}
 function netAllReady(){return!!NET.race&&G.racers.every(r=>!r.net||r.gone||NET.race.ready[r.id])}
 function hostGo(){bcast({t:'go'});netGo()}
 function netGo(){if(!G||G.state!=='wait')return;G.state='count';G.cd=3.6;G.lastBeep=4;msg('Get ready',G.race.name+' · '+G.race.laps+' laps')}
@@ -1433,7 +1616,7 @@ function clientMsg(d){
   case 'no':netFail(String(d.why||'The host could not take you in.').slice(0,160));break;
   case 'welcome':clearTimeout(NET.jt);NET.me=String(d.id);NET.st='room';NET.sent=JSON.stringify(myProf());toast('You joined room '+NET.code);SFX.coin();if(mode==='lobby')openTab('online',true);break;
   case 'room':{if(!Array.isArray(d.players))return;
-   NET.players=d.players.slice(0,MAXP).map(p=>({...cleanProf(p),id:String(p.id),col:okCol(p.col)}));NET.fill=!!d.fill;NET.racing=!!d.racing;
+   NET.players=d.players.slice(0,MAXP).map(p=>({...cleanProf(p),id:String(p.id),col:okCol(p.col)}));NET.fill=!!d.fill;NET.tod=todOf(d.tod).id;NET.racing=!!d.racing;
    const v=d.vote,mine=NET.vote&&NET.vote.votes[NET.me];
    NET.vote=v&&Array.isArray(v.opts)?{opts:v.opts.filter(g=>RACES[g]).slice(0,4),votes:Object.assign({},v.votes||{}),ends:performance.now()+clamp(+v.left||0,0,30)*1000}:null;
    if(NET.vote&&mine!=null&&NET.vote.votes[NET.me]==null)NET.vote.votes[NET.me]=mine;
@@ -1442,7 +1625,7 @@ function clientMsg(d){
    const grid=d.grid.slice(0,12).map(g=>({...cleanProf(g),id:String(g.id),ai:!!g.ai,col:okCol(g.col)}));
    if(!grid.some(g=>g.id===NET.me)){toast('A race just started. You will ride in the next one.');return}
    NET.vote=null;NET.places=[];NET.racing=true;if(d.via==='vote')toast('The riders voted for '+race.name);
-   engineStop();startRace(d.gi,{grid});break}
+   engineStop();startRace(d.gi,{grid,tod:todOf(d.tod).id});break}
   case 'go':netGo();break;
   case 'S':if(G&&G.online&&Array.isArray(d.r))for(const s of d.r){if(!s||s.id===NET.me)continue;const rc=G.racers.find(r=>r.id===s.id);if(rc&&rc.net&&!rc.gone)netState(rc,s)}break;
   case 'pl':if(Array.isArray(d.p))NET.places=d.p.slice(0,12).map(String);break;
@@ -1453,17 +1636,18 @@ function clientMsg(d){
 /* ---- racing online ---- */
 function goneRacer(rc){rc.gone=true;rc.mesh.visible=false}
 function netState(rc,d){const n=v=>typeof v==='number'&&isFinite(v)?v:0,N=G.W.tr.N;
- const s={x:n(d.x),z:n(d.z),y:clamp(n(d.y),-3,60),h:n(d.h),sp:clamp(n(d.sp),-20,200),vx:clamp(n(d.vx),-200,200),vz:clamp(n(d.vz),-200,200),sv:clamp(n(d.sv),-1,1),b:d.b?1:0,a:d.a?1:0,p:Math.round(n(d.p)),i:((Math.round(n(d.i))%N)+N)%N,f:d.f?1:0,ft:n(d.ft)};
+ const s={x:n(d.x),z:n(d.z),y:clamp(n(d.y),-3,60),h:n(d.h),sp:clamp(n(d.sp),-20,200),vx:clamp(n(d.vx),-200,200),vz:clamp(n(d.vz),-200,200),sv:clamp(n(d.sv),-1,1),b:d.b?1:0,a:d.a?1:0,p:Math.round(n(d.p)),i:((Math.round(n(d.i))%N)+N)%N,f:d.f?1:0,ft:n(d.ft),tk:Math.round(typeof d.tk==='number'?d.tk:-1),tp:clamp(n(d.tp),0,1),td:clamp(n(d.td),.3,5)};
  const first=!rc.ns;rc.ns=s;rc.nAge=0;if(first||Math.hypot(s.x-rc.x,s.z-rc.z)>40){rc.x=s.x;rc.z=s.z;rc.y=s.y;rc.h=s.h}}
 function netRacer(rc,dt){const s=rc.ns;if(!s)return;rc.nAge+=dt;const a=Math.min(rc.nAge,.25);
  rc.x=damp(rc.x,s.x+s.vx*a,10,dt);rc.z=damp(rc.z,s.z+s.vz*a,10,dt);rc.y=damp(rc.y,s.y,12,dt);rc.h+=wrapA(s.h-rc.h)*(1-Math.exp(-12*dt));
  rc.sp=s.sp;rc.vx=s.vx;rc.vz=s.vz;rc.vy=0;rc.steerV=s.sv;rc.boosting=!!s.b;rc.pad=0;rc.air=!!s.a;rc.onRamp=null;rc.prog=s.p;rc.idx=s.i;
+ rc.trick=s.tk>=0&&TRICKS[s.tk]?{id:TRICKS[s.tk].id,D:s.td,p:Math.min(1,s.tp+rc.nAge/s.td)}:null;
  if(s.f&&!rc.fin){rc.fin=true;rc.ft=s.ft}}
 function netOrder(){const pi=rc=>{const i=NET.places.indexOf(rc.id);return i<0?99:i};
  return G.racers.filter(r=>!r.gone).sort((a,b)=>(pi(a)-pi(b))||(b.fin-a.fin)||(a.fin&&b.fin?a.ft-b.ft:0)||(b.prog-a.prog))}
 function netTick(dt){
  G.netT-=dt;if(G.netT>0)return;G.netT=1/15;
- const st=rc=>({id:rc.id,x:r2(rc.x),z:r2(rc.z),y:r2(rc.y),h:r2(rc.h),sp:r2(rc.sp),vx:r2(rc.vx),vz:r2(rc.vz),sv:r2(rc.steerV),b:rc.boosting||rc.pad>0?1:0,a:rc.air?1:0,p:rc.prog,i:rc.idx,f:rc.fin?1:0,ft:r2(rc.ft)});
+ const st=rc=>({id:rc.id,x:r2(rc.x),z:r2(rc.z),y:r2(rc.y),h:r2(rc.h),sp:r2(rc.sp),vx:r2(rc.vx),vz:r2(rc.vz),sv:r2(rc.steerV),b:rc.boosting||rc.pad>0?1:0,a:rc.air?1:0,p:rc.prog,i:rc.idx,f:rc.fin?1:0,ft:r2(rc.ft),tk:rc.trick?TRICKS.findIndex(t=>t.id===rc.trick.id):-1,tp:rc.trick?r2(rc.trick.p):0,td:rc.trick?r2(rc.trick.D):0});
  if(!NET.host){toHost({t:'s',...st(G.player)});return}
  const list=[];for(const rc of G.racers){if(rc.gone)continue;if(!rc.net)list.push(st(rc));else if(rc.ns)list.push({id:rc.id,...rc.ns})}
  bcast({t:'S',r:list});
@@ -1478,7 +1662,7 @@ function netQuitRace(){if(!G||!G.online)return;if(NET.host){G.menu=false;closeMo
 function netResults(list){
  if(!G||G.resShown)return;G.resShown=true;G.menu=false;
  const race=G.race,mi=list.findIndex(x=>x.id===NET.me),place=mi<0?list.length:mi+1;
- const tier=Math.min(race.tier,RACES[Math.min(S.unl,RACES.length-1)].tier),pay=Math.round(PAY[Math.min(place,6)-1]*TIERM[tier]*RACEM[race.k]/10)*10;
+ const tier=Math.min(race.tier,RACES[Math.min(S.unl,RACES.length-1)].tier),pay=Math.round(PAY[Math.min(place,6)-1]*TIERM[tier]*RACEM[race.k]*todMult(race,G.tod)/10)*10;
  S.coins+=pay;save();SFX.coin();
  if(NET.host){NET.race=null;roomSync()}else NET.racing=false;
  const rows=list.map((x,i)=>`<tr class="${x.id===NET.me?'me':''}"><td>${i+1}${ord(i+1)}</td><td>${esc(x.id===NET.me?'You':x.name)}</td><td>${x.ft!=null?fmtT(x.ft):'Still racing'}</td></tr>`).join('');
@@ -1504,7 +1688,7 @@ function pOnline(){
   h+=`<h3>Vote for the race · <span id="voteT">${Math.max(0,Math.ceil((v.ends-performance.now())/1000))}</span>s</h3>`+v.opts.map(gi=>{const r=RACES[gi],c=cnt[gi]||0;return`<div class="race ${mine===gi?'sel':''}"><div><h4>${esc(r.name)}</h4><div class="meta">${esc(r.reg.name)} · ${r.laps} laps</div></div><div style="text-align:right"><div class="badge" style="margin-bottom:6px">${c} vote${c===1?'':'s'}</div><button class="sm ${mine===gi?'on':''}" data-a="netVote" data-v="${gi}">${mine===gi?'Your pick':'Vote'}</button></div></div>`}).join('')}
  else if(!isH&&NET.racing)h+=`<div class="note">A race is running. You will ride in the next one.</div>`;
  else if(isH){
-  h+=`<h3>Race options</h3><div class="chips"><button class="sm ${NET.fill?'on':'ghost'}" data-a="netFill">Rivals fill empty spots: ${NET.fill?'on':'off'}</button></div>`;
+  h+=`<h3>Race options</h3><div class="chips"><button class="sm ${NET.fill?'on':'ghost'}" data-a="netFill">Rivals fill empty spots: ${NET.fill?'on':'off'}</button></div><div class="chips" style="margin-top:8px;align-items:center"><b>Time of day</b>${TODS.map(t=>`<button class="sm ${(NET.tod||'day')===t.id?'on':'ghost'}" data-a="netTod" data-v="${t.id}">${t.name}</button>`).join('')}</div>`;
   if(n<2)h+=`<div class="note">Send the code to your friends. You need at least one more rider to start.</div>`;
   if(n>=5)h+=`<p>There are ${n} riders, so everyone votes on the race.</p><button data-a="netVoteStart">Start the vote</button>`;
   else h+=`<h3>Pick the race</h3><p><small>With fewer than 5 riders the host picks. Every race you have unlocked in the World tour is here.</small></p>`+hostPool().map(r=>`<div class="race"><div><h4>${esc(r.name)}</h4><div class="meta">${esc(r.reg.name)} · ${r.laps} laps</div></div><button data-a="netRace" data-v="${r.gi}" ${n<2?'disabled':''}>Race</button></div>`).join('')}
@@ -1529,7 +1713,9 @@ function lobbyUpdate(dt){
  L.ang+=dt;const close=tab==='garage'||tab==='paint'||tab==='dealer',rad=close?6.6:9.5,an=-1.05+Math.sin(L.ang*.12)*.3;
  const tx=Math.sin(an)*rad,tz=Math.cos(an)*rad;cam.position.x=damp(cam.position.x,tx,3,dt);cam.position.z=damp(cam.position.z,tz,3,dt);cam.position.y=damp(cam.position.y,close?2.6:3.6,3,dt);cam.lookAt(0,1,0);
  if(cam.fov!==58){cam.fov=58;cam.updateProjectionMatrix()}
- if(L.ski){L.ski.position.y=waveH(0,0)+.02;L.ski.rotation.x=-(waveH(0,1.5)-waveH(0,-1.5))*.25;L.ski.rotation.z=(waveH(1,0)-waveH(-1,0))*.25}
+ if(L.ski){L.ski.position.set(0,waveH(0,0)+.02,0);const bx=-(waveH(0,1.5)-waveH(0,-1.5))*.25,bz=(waveH(1,0)-waveH(-1,0))*.25;let tp=null;
+  if(L.trick){L.trick.p+=dt/1.6;const p=L.trick.p;if(p>=1)L.trick=null;else{L.ski.position.y+=1.5*Math.sin(Math.PI*p);tp=trickPose(L.trick.id,p)}}
+  poseSki(L.ski,bx,-2.0,bz,tp)}
  animDecor(L.anim||[],dt);
  if(NET.vote){const e=document.getElementById('voteT');if(e){const s=String(Math.max(0,Math.ceil((NET.vote.ends-performance.now())/1000)));if(e.textContent!==s)e.textContent=s}}
  if(Math.random()<.3)emit((Math.random()-.5)*3,.2,(Math.random()-.5)*3,(Math.random()-.5),.6,(Math.random()-.5),1,.3,PC.foam,2);
