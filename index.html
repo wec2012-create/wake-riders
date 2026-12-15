@@ -1080,17 +1080,24 @@ function aiInput(rc,dt){
 /* ---- controller (PS5 DualSense and other standard-mapped gamepads) ----
    R2 = throttle, L2 = brake, left stick = steer, Cross (X) = nitro,
    Triangle = reset, Options = pause, D-pad + Cross in menus */
-const PAD={cur:null,prev:[],seen:false};
-function padGet(){let ps=[];try{ps=navigator.getGamepads?navigator.getGamepads():[]}catch(e){}for(const p of ps)if(p&&p.connected&&p.buttons.length>9)return p;return null}
+/* A stick or a phone rarely rests at exactly zero, which would steer slowly all the time. While the player is not
+   driving (menus, countdown, pause), a small reading that holds still is taken as the new "straight ahead". */
+const restNew=()=>({c:0,v:0,t:-1});
+function restTrack(o,v,tol,lim,ms){const now=performance.now();if(o.t<0||Math.abs(v-o.v)>tol){o.v=v;o.t=now;return}o.v+=(v-o.v)*.1;if(now-o.t>ms&&Math.abs(o.v)<lim)o.c=o.v}
+const driving=()=>mode==='race'&&!!G&&G.state==='race'&&!G.paused;
+const PAD={cur:null,prev:[],seen:false,rest:restNew()};
+function padGet(){let ps=[];try{ps=navigator.getGamepads?navigator.getGamepads():[]}catch(e){}let o=null;for(const p of ps)if(p&&p.connected&&p.buttons.length>9){if(p.mapping==='standard')return p;o=o||p}return o}
 const pv=(p,i)=>p&&p.buttons[i]?p.buttons[i].value||(p.buttons[i].pressed?1:0):0;
 const pPressed=i=>pv(PAD.cur,i)>.5&&!(PAD.prev[i]>.5);
-function padInput(){const p=PAD.cur;if(!p)return{thr:0,steer:0,boost:false};let sx=p.axes[0]||0;sx=Math.abs(sx)<.12?0:(sx-Math.sign(sx)*.12)/.88;
+function padInput(){const p=PAD.cur;if(!p)return{thr:0,steer:0,boost:false};const c=PAD.rest.c;let sx=(p.axes[0]||0)-c;sx=Math.abs(sx)<.14?0:(sx-Math.sign(sx)*.14)/(.84-Math.abs(c));
  return{thr:pv(p,7)-pv(p,6),steer:clamp(sx,-1,1),boost:pv(p,0)>.5}}
 function rumble(strong,weak,ms){const p=PAD.cur;try{if(p&&p.vibrationActuator)p.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak})}catch(e){}}
 function padPoll(){
  PAD.cur=padGet();const p=PAD.cur;
  if(p&&!PAD.seen){PAD.seen=true;toast('Controller connected: R2 throttle, L2 brake, left stick steer, Cross for nitro');updKeysHint()}
- if(!p&&PAD.seen){PAD.seen=false;updKeysHint()}
+ if(!p&&PAD.seen){PAD.seen=false;PAD.rest=restNew();updKeysHint()}
+ if(p&&!driving())restTrack(PAD.rest,p.axes[0]||0,.04,.35,500);else PAD.rest.t=-1;
+ if(TOUCH.tilt!=null&&mode==='race'&&!driving())restTrack(TOUCH.rest,TOUCH.tilt,.06,.35,400);else TOUCH.rest.t=-1;
  if(p){
   if(!modal.hidden){const bs=[...mbox.querySelectorAll('button')];if(bs.length){let i=bs.indexOf(document.activeElement);
    if(pPressed(15)||pPressed(13)){bs[(i+1)%bs.length].focus()}else if(pPressed(14)||pPressed(12)){bs[(i-1+bs.length)%bs.length].focus()}
@@ -1101,7 +1108,10 @@ function padPoll(){
 function updKeysHint(){const ns=document.querySelector('.hspd small');if(ns)ns.textContent=PAD.seen?'Nitro · Cross':'Nitro · Space';const el=document.querySelector('.hkeys');if(el)el.textContent=PAD.seen?'R2 throttle · L2 brake · Left stick steer · Cross nitro · Triangle reset · Options pause':'W/S throttle · A/D steer · Space nitro · R reset · C camera · Esc pause'}
 addEventListener('gamepaddisconnected',()=>{if(!padGet()&&mode==='race'&&G&&!G.paused&&G.state!=='done')togglePause()});
 /* ---- touch controls: tilt to steer, GAS and NITRO on the right, BRAKE on the left ---- */
-const TOUCH={btn:{gas:false,brake:false,nitro:false,l:false,r:false},tilt:null,tiltOK:false,listening:false,warned:false,sb:null};
+const TOUCH={btn:{gas:false,brake:false,nitro:false,l:false,r:false},tilt:null,tiltOK:false,listening:false,warned:false,sb:null,rest:restNew()};
+// laptops and Chromebooks can have a tilt sensor too, but only something held in the hands should steer by tilting
+const coarseMQ=window.matchMedia?matchMedia('(pointer: coarse)'):null,handheld=()=>!!(coarseMQ&&coarseMQ.matches)||/iPhone|iPod|Android.*Mobile/.test(navigator.userAgent);
+addEventListener('orientationchange',()=>{TOUCH.rest=restNew()});
 const touchDev=()=>(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||navigator.maxTouchPoints>0;
 const touchActive=()=>S.set.touch==='on'||(S.set.touch==='auto'&&touchDev());
 function applyTouch(){const on=touchActive();document.body.classList.toggle('touch',on);const sb=$('#startBtn');if(sb&&!sb.disabled&&$('#splash')&&!$('#splash').hidden)sb.textContent=on?'Tap to play':'Click to play';
@@ -1127,13 +1137,13 @@ function listenTilt(){if(TOUCH.listening)return;TOUCH.listening=true;addEventLis
 function askTilt(){const D=window.DeviceOrientationEvent;if(!D)return;
  if(typeof D.requestPermission==='function'){D.requestPermission().then(r=>{if(r==='granted')listenTilt();else toast('Motion access was turned down, so steering buttons are on instead')}).catch(()=>{})}
  else listenTilt()}
-const touchSteerBtns=()=>S.set.steer==='buttons'||!TOUCH.tiltOK;
+const touchSteerBtns=()=>S.set.steer==='buttons'||!TOUCH.tiltOK||!handheld();
 function touchInput(){if(!document.body.classList.contains('touch'))return{thr:0,steer:0,boost:false};const b=TOUCH.btn;let steer=0;
  if(touchSteerBtns())steer=(b.r?1:0)-(b.l?1:0);
- else if(TOUCH.tilt!=null){const full=[.5,.36,.25][S.set.tilt-1]||.36;let s=TOUCH.tilt;s=Math.abs(s)<.035?0:(s-Math.sign(s)*.035)/full;steer=clamp(s,-1,1)}
+ else if(TOUCH.tilt!=null){const full=[.5,.36,.25][S.set.tilt-1]||.36;let s=TOUCH.tilt-TOUCH.rest.c;s=Math.abs(s)<.045?0:(s-Math.sign(s)*.045)/full;steer=clamp(s,-1,1)}
  return{thr:(b.gas?1:0)-(b.brake?1:0),steer,boost:b.nitro}}
 function touchHud(){if(!document.body.classList.contains('touch'))return;const sb=touchSteerBtns();if(sb!==TOUCH.sb){TOUCH.sb=sb;document.body.classList.toggle('tbtns',sb)}
- if(S.set.steer==='tilt'&&!TOUCH.tiltOK&&!TOUCH.warned&&G&&G.time>1){TOUCH.warned=true;toast('Tilt steering is not available here, so steering buttons are on')}}
+ if(S.set.steer==='tilt'&&(!TOUCH.tiltOK||!handheld())&&!TOUCH.warned&&G&&G.time>1){TOUCH.warned=true;toast('Tilt steering is not available here, so steering buttons are on')}}
 addEventListener('visibilitychange',()=>{if(document.hidden)touchClear()});
 const gasHeld=()=>!!(keys.KeyW||keys.ArrowUp||padInput().thr>.5||TOUCH.btn.gas);
 function goFull(){if(!touchActive())return;const d=document.documentElement,rf=d.requestFullscreen||d.webkitRequestFullscreen;if(!rf||document.fullscreenElement)return;
@@ -1431,8 +1441,8 @@ function pSettings(){
  <h3>Race camera</h3><div class="chips"><button class="sm ${!S.set.cam?'on':'ghost'}" data-a="cam" data-v="0">Close chase</button><button class="sm ${S.set.cam?'on':'ghost'}" data-a="cam" data-v="1">Far chase</button></div>
  <h3>Phone and tablet</h3><div class="chips">${[['auto','Automatic'],['on','Always show'],['off','Hide']].map(([v,n])=>`<button class="sm ${S.set.touch===v?'on':'ghost'}" data-a="touch" data-v="${v}">${n}</button>`).join('')}</div><p><small>On-screen buttons: <b>GAS</b> and <b>NITRO</b> on the right, <b>BRAKE</b> on the left, plus pause and reset at the top. Automatic shows them on touch screens.</small></p>
  <h3>Phone steering</h3><div class="chips"><button class="sm ${S.set.steer==='tilt'?'on':'ghost'}" data-a="steer" data-v="tilt">Tilt the phone</button><button class="sm ${S.set.steer==='buttons'?'on':'ghost'}" data-a="steer" data-v="buttons">Steering buttons</button></div>
- ${S.set.steer==='tilt'?`<h3>Tilt sensitivity</h3><div class="chips">${[[1,'Gentle'],[2,'Normal'],[3,'Sharp']].map(([v,n])=>`<button class="sm ${S.set.tilt===v?'on':'ghost'}" data-a="tiltS" data-v="${v}">${n}</button>`).join('')}</div><p><small>Hold the phone sideways like a steering wheel and tilt it left or right. If tilt does not work on your device, the game shows steering buttons instead.</small></p>`:''}
- <h3>PS5 controller</h3><div class="kbd"><span><kbd>R2</kbd></span><span>Throttle (press harder to go faster)</span><span><kbd>L2</kbd></span><span>Brake and reverse</span><span><kbd>Left stick</kbd></span><span>Steer</span><span><kbd>Cross (X)</kbd></span><span>Nitro boost</span><span><kbd>Triangle</kbd></span><span>Reset onto the course</span><span><kbd>Options</kbd></span><span>Pause</span><span><kbd>D-pad</kbd> <kbd>Cross</kbd></span><span>Choose and press buttons in pause and results menus</span></div><p><small>Plug in or pair your controller, then press any button so the browser can see it. Other standard controllers work too.</small></p>
+ ${S.set.steer==='tilt'?`<h3>Tilt sensitivity</h3><div class="chips">${[[1,'Gentle'],[2,'Normal'],[3,'Sharp']].map(([v,n])=>`<button class="sm ${S.set.tilt===v?'on':'ghost'}" data-a="tiltS" data-v="${v}">${n}</button>`).join('')}</div><p><small>Hold the phone sideways like a steering wheel and tilt it left or right. However you hold it during the countdown counts as straight ahead. If tilt does not work on your device, the game shows steering buttons instead.</small></p>`:''}
+ <h3>PS5 controller</h3><div class="kbd"><span><kbd>R2</kbd></span><span>Throttle (press harder to go faster)</span><span><kbd>L2</kbd></span><span>Brake and reverse</span><span><kbd>Left stick</kbd></span><span>Steer</span><span><kbd>Cross (X)</kbd></span><span>Nitro boost</span><span><kbd>Triangle</kbd></span><span>Reset onto the course</span><span><kbd>Options</kbd></span><span>Pause</span><span><kbd>D-pad</kbd> <kbd>Cross</kbd></span><span>Choose and press buttons in pause and results menus</span></div><p><small>Plug in or pair your controller, then press any button so the browser can see it. If it ever pulls to one side, pause and let go of the stick for a second to re-centre it. Other standard controllers work too.</small></p>
  <h3>Keyboard</h3><div class="kbd"><span><kbd>W</kbd> <kbd>↑</kbd></span><span>Throttle</span><span><kbd>S</kbd> <kbd>↓</kbd></span><span>Brake and reverse</span><span><kbd>A</kbd><kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd></span><span>Steer</span><span><kbd>Space</kbd> <kbd>Shift</kbd></span><span>Nitro boost</span><span><kbd>R</kbd></span><span>Reset onto the course</span><span><kbd>C</kbd></span><span>Switch camera</span><span><kbd>M</kbd></span><span>Mute music</span><span><kbd>Esc</kbd></span><span>Pause</span></div>
  <h3>Tips</h3><p>Hold <kbd>W</kbd> or <kbd>R2</kbd> as the countdown hits GO for a perfect start. Ramps give big air, and long jumps refill your nitro. Boost pads give a free burst of speed.</p>
 ${pInstall()}
