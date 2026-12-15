@@ -123,10 +123,11 @@ kbd{display:inline-block;background:#fff;border:2px solid var(--ink);border-bott
 .hspd{position:absolute;right:18px;bottom:18px;text-align:right;color:#fff;font-weight:900;text-shadow:0 3px 0 var(--ink)}
 .hspd .n{font-family:'Lilita One',sans-serif;font-size:64px;line-height:1;-webkit-text-stroke:2px var(--ink)}
 .nbar{width:240px;height:20px;border:3px solid var(--ink);border-radius:10px;background:rgba(29,43,51,.5);overflow:hidden;margin:6px 0 2px auto}
+.nbar.dr{box-shadow:0 0 0 3px var(--sun),0 0 18px 4px var(--sun)}
 .nbar i{display:block;height:100%;width:50%;background:linear-gradient(90deg,#3fe0ff,#a678ff)}
 #hMsg{position:absolute;left:0;right:0;top:30%;text-align:center;font-family:'Lilita One',sans-serif;font-size:clamp(44px,8vw,96px);color:var(--sun);-webkit-text-stroke:3px var(--ink);text-shadow:0 6px 0 var(--ink)}
 #hSub{position:absolute;left:0;right:0;top:calc(30% + 110px);text-align:center;color:#fff;font-weight:900;font-size:24px;text-shadow:0 3px 0 var(--ink)}
-.hkeys{position:absolute;left:18px;bottom:16px;color:#fff;font-weight:800;font-size:14px;text-shadow:0 2px 0 var(--ink)}
+.hkeys{position:absolute;left:18px;bottom:16px;max-width:calc(100% - 290px);color:#fff;font-weight:800;font-size:14px;text-shadow:0 2px 0 var(--ink)}
 /* touch controls (phones and tablets) */
 #gl,#hud{touch-action:none}
 #touch{display:none;position:absolute;inset:0}
@@ -140,6 +141,9 @@ body.touch .nbar{width:170px;margin:4px auto 0}
 #tGas{right:max(22px,env(safe-area-inset-right));bottom:122px;width:118px;height:118px;background:var(--mint)}
 #tNitro{right:max(30px,calc(env(safe-area-inset-right) + 8px));bottom:18px;width:102px;height:86px;border-radius:26px!important;background:linear-gradient(135deg,#3fe0ff,#a678ff)}
 #tBrake{left:max(22px,env(safe-area-inset-left));bottom:22px;width:106px;height:106px;background:var(--coral)}
+#tDrift{left:max(22px,env(safe-area-inset-left));bottom:142px;width:100px;height:100px;background:#ff9f1c}
+body.tbtns #tDrift{left:auto;right:max(150px,calc(env(safe-area-inset-right) + 128px));bottom:132px;width:92px;height:92px}
+@media (max-height:350px){body:not(.tbtns) #tDrift{bottom:134px;width:78px;height:78px;font-size:17px}}
 #tL,#tR{display:none;bottom:22px;width:92px;height:92px;background:var(--sun);font-size:34px}
 #tL{left:max(22px,env(safe-area-inset-left))}#tR{left:max(128px,calc(env(safe-area-inset-left) + 106px))}
 body.tbtns #tL,body.tbtns #tR{display:block}
@@ -201,7 +205,7 @@ body.tbtns #tBrake{bottom:128px;width:92px;height:92px}
     <div class="sub">Island Tour</div>
     <p>Race jet skis across the world's sunniest lagoons. Win coins, buy faster skis, paint them up and pick your beach tunes.</p>
     <button id="startBtn" disabled>Loading…</button>
-    <p id="loadmsg">Keyboard: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to ride, <kbd>Space</kbd> for nitro</p>
+    <p id="loadmsg">Keyboard: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to ride, <kbd>Space</kbd> for nitro, <kbd>Shift</kbd> to drift</p>
   </div>
 </div>
 
@@ -234,9 +238,9 @@ body.tbtns #tBrake{bottom:128px;width:92px;height:92px}
   <div class="hspd"><div><span class="n" id="hSpd">0</span> km/h</div><div class="nbar"><i id="hNit"></i></div><small>Nitro · Space</small></div>
   <div id="hMsg"></div>
   <div id="hSub"></div>
-  <div class="hkeys">W/S throttle · A/D steer · Space nitro · R reset · C camera · Esc pause</div>
+  <div class="hkeys">W/S throttle · A/D steer · Space nitro · Shift drift · R reset · C camera · Esc pause</div>
   <div id="touch"><div id="tTop"><button class="tb" id="tPause" aria-label="Pause">II</button><button class="tb" id="tReset" aria-label="Reset onto the course">&#8634;</button></div><div id="tRot">Turn your phone sideways for the best view</div>
-   <button class="tb" id="tL" aria-label="Steer left">&#9664;</button><button class="tb" id="tR" aria-label="Steer right">&#9654;</button><button class="tb" id="tBrake">BRAKE</button><button class="tb" id="tGas">GAS</button><button class="tb" id="tNitro">NITRO</button></div>
+   <button class="tb" id="tL" aria-label="Steer left">&#9664;</button><button class="tb" id="tR" aria-label="Steer right">&#9654;</button><button class="tb" id="tBrake">BRAKE</button><button class="tb" id="tGas">GAS</button><button class="tb" id="tNitro">NITRO</button><button class="tb" id="tDrift">DRIFT</button></div>
 </div>
 
 <div id="modal" class="modal" hidden><div class="box" id="mbox"></div></div>
@@ -1077,6 +1081,8 @@ function startRace(gi,net,opts){
 }
 function makeGhostMesh(gd){const m=buildSki(gd.ski,gd.paint,gd.decal,'#9fe8ff','#9fe8ff');
  m.traverse(o=>{if(!o.material)return;const conv=x=>{const n=new T.MeshBasicMaterial({color:0x9fe8ff,transparent:true,opacity:.32,depthWrite:false});x.dispose();return n};o.material=Array.isArray(o.material)?o.material.map(conv):conv(o.material)});return m}
+/* online with equal jet skis: everyone rides with the same numbers, set to suit the track. Only the looks differ. */
+const equalStats=race=>({top:race.ai*1.03,acc:13+race.tier*2.6,turn:1.16+race.tier*.07,grip:1.16+race.tier*.08,nit:1.1+race.tier*.1});
 function beginRace(race,net,opts){
  opts=opts||{};
  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();L.ski=null;mode='race';cam.clearViewOffset();
@@ -1090,13 +1096,13 @@ function beginRace(race,net,opts){
  for(let k=0;k<cnt;k++){
   const row=Math.floor(k/2),lat=opts.tt||bay?0:(k%2?1:-1)*race.w*.18,idx=N-8-row*7,ge=net?net.grid[k]:null;
   const isP=net?ge.id===NET.me:opts.tt||bay?true:k===4;let o;
-  if(isP){const cfg=S.skis[S.cur],of=outfitFor(cfg.paint,S.suit,S.helmet);o={name:'You',col:net?ge.col:'#ffffff',ski:S.cur,paint:cfg.paint,decal:cfg.decal,suit:of.suit,helmet:of.helmet,ex:of.ex,st:stats(S.cur,cfg.up)}}
+  if(isP){const cfg=S.skis[S.cur],of=outfitFor(cfg.paint,S.suit,S.helmet);o={name:'You',col:net?ge.col:'#ffffff',ski:S.cur,paint:cfg.paint,decal:cfg.decal,suit:of.suit,helmet:of.helmet,ex:of.ex,st:net&&net.eq?equalStats(race):stats(S.cur,cfg.up)}}
   else if(net&&!(ge.ai&&NET.host)){const of=ge.ai?{suit:ge.col,helmet:ge.col}:outfitFor(ge.paint,ge.suit,ge.helmet);o={name:ge.name,col:ge.col,ski:ge.ski,paint:ge.paint,decal:ge.decal,suit:of.suit,helmet:of.helmet,ex:of.ex,st:stats(ge.ski,{}),net:true}}
   else{const ri=net?k%5:k>4?k-1:k,n=net?{n:ge.name,c:ge.col}:roster[ri];let ti=0;SKIS.forEach((s,j)=>{if(s.top<=race.ai*(n.boss?1.09:1.03))ti=j});ti=Math.max(0,ti-(!n.boss&&r()<.4?1:0));const P=POOL[Math.floor(r()*POOL.length)];
    const sk=n.boss?Math.min(.97,race.sk+.1):race.sk,top=race.ai*(n.boss?1.065:tops[ri]);
    o={name:n.n,col:n.c,boss:!!n.boss,ski:net?ge.ski:SKIS[ti].id,paint:net?ge.paint:n.boss?'boss-'+race.reg.id:P.id,decal:net?ge.decal:n.boss?'stars':DECALS[Math.floor(r()*DECALS.length)].id,suit:n.boss?boss.suit:n.c,helmet:n.boss?boss.hel[0]:n.c,ex:n.boss?{vest:boss.vest,hs:boss.hel[1],ha:boss.hel[2]}:null,
     st:{top,acc:(11.5+tier*2.6+r()*1.5)*(n.boss?1.08:1),turn:1.12+tier*.07,grip:1.1+tier*.08,nit:(1+tier*.1)*(n.boss?1.2:1)},
-    ai:{base:(r()*2-1)*race.w*.22,want:0,lane:lat,wob:(1-sk)*race.w*.1,wf:.25+r()*.4,ph:r()*6,aware:n.boss?.99:.75+sk*.25,skill:sk,t:0,bt:0,top}}}
+    ai:{base:(r()*2-1)*race.w*.22,want:0,lane:lat,wob:(1-sk)*race.w*.1,wf:.25+r()*.4,ph:r()*6,aware:n.boss?.99:.75+sk*.25,skill:sk,t:0,bt:0,top,off:n.boss?14:[18,9,0,-10,-20][ri%5]}}}
   const m=buildSki(o.ski,o.paint,o.decal,o.suit,o.helmet,o.ex);world.add(m);
   const x=TR.px[idx]+TR.sx[idx]*lat,z=TR.pz[idx]+TR.sz[idx]*lat,h=Math.atan2(TR.tx[idx],TR.tz[idx]);
   const rc={id:ge?ge.id:null,pname:ge?(isP?cleanName(S.name):ge.name):o.name,net:!!o.net,boss:!!o.boss,name:o.name,col:o.col,isP,mesh:m,x,z,y:0,vy:0,h,vx:0,vz:0,sp:0,air:false,airT:0,onRamp:null,pad:0,padRef:null,st:o.st,nitMax:3*o.st.nit,nit:1.5*o.st.nit,regen:.12*o.st.nit,boosting:false,idx,prog:idx-N,fin:false,ft:0,bump:0,steerV:0,thr:0,ai:o.ai||null,stuck:0,len:skiDef(o.ski).L,wrong:0,lastLap:0,trick:null};
@@ -1137,7 +1143,7 @@ function aiInput(rc,dt){
  const diff=wrapA(Math.atan2(tx-rc.x,tz-rc.z)-rc.h);const steer=clamp(-diff*2.8,-1,1);
  let cm=0;for(let k=0;k<ahead*2;k+=3)cm=Math.max(cm,TR.cv[(rc.idx+k)%N]);
  let tgt=ai.top*(1-clamp((cm-.5)*(1.05-ai.skill*.55),0,.32));
- if(!rc.isP){const gap=G.player.prog-rc.prog;if(gap>N*.25)tgt*=1.05+G.race.tier*.008}
+ if(!rc.isP)tgt*=packPace(rc,dt);
  const thr=rc.sp<tgt?1:(rc.sp>tgt+4?-.6:0);
  let boost=false;if(ai.bt>0){ai.bt-=dt;boost=true}else if(!rc.nLock&&rc.nit>rc.nitMax*.5&&cm<.4&&Math.random()<(.3+ai.skill)*dt*1.2)ai.bt=1.2+ai.skill*1.8;
  return{thr,steer,boost};
@@ -1154,12 +1160,12 @@ const PAD={cur:null,prev:[],seen:false,rest:restNew()};
 function padGet(){let ps=[];try{ps=navigator.getGamepads?navigator.getGamepads():[]}catch(e){}let o=null;for(const p of ps)if(p&&p.connected&&p.buttons.length>9){if(p.mapping==='standard')return p;o=o||p}return o}
 const pv=(p,i)=>p&&p.buttons[i]?p.buttons[i].value||(p.buttons[i].pressed?1:0):0;
 const pPressed=i=>pv(PAD.cur,i)>.5&&!(PAD.prev[i]>.5);
-function padInput(){const p=PAD.cur;if(!p)return{thr:0,steer:0,boost:false};const c=PAD.rest.c;let sx=(p.axes[0]||0)-c;sx=Math.abs(sx)<.14?0:(sx-Math.sign(sx)*.14)/(.84-Math.abs(c));
- return{thr:pv(p,7)-pv(p,6),steer:clamp(sx,-1,1),boost:pv(p,0)>.5}}
+function padInput(){const p=PAD.cur;if(!p)return{thr:0,steer:0,boost:false,drift:false};const c=PAD.rest.c;let sx=(p.axes[0]||0)-c;sx=Math.abs(sx)<.14?0:(sx-Math.sign(sx)*.14)/(.84-Math.abs(c));
+ return{thr:pv(p,7)-pv(p,6),steer:clamp(sx,-1,1),boost:pv(p,0)>.5,drift:pv(p,5)>.5||pv(p,4)>.5}}
 function rumble(strong,weak,ms){const p=PAD.cur;try{if(p&&p.vibrationActuator)p.vibrationActuator.playEffect('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak})}catch(e){}}
 function padPoll(){
  PAD.cur=padGet();const p=PAD.cur;
- if(p&&!PAD.seen){PAD.seen=true;toast('Controller connected: R2 throttle, L2 brake, left stick steer, Cross for nitro');updKeysHint()}
+ if(p&&!PAD.seen){PAD.seen=true;toast('Controller connected: R2 throttle, L2 brake, left stick steer, Cross for nitro, R1 to drift');updKeysHint()}
  if(!p&&PAD.seen){PAD.seen=false;PAD.rest=restNew();updKeysHint()}
  if(p&&!driving())restTrack(PAD.rest,p.axes[0]||0,.04,.35,500);else PAD.rest.t=-1;
  if(TOUCH.tilt!=null&&mode==='race'&&!driving())restTrack(TOUCH.rest,TOUCH.tilt,.06,.35,400);else TOUCH.rest.t=-1;
@@ -1170,17 +1176,17 @@ function padPoll(){
   else if(mode==='race'&&G){if(pPressed(9)&&(G.state!=='done'||G.online))togglePause();if(pPressed(3)&&!G.paused&&G.state==='race')respawn(G.player,true)}}
  PAD.prev=p?p.buttons.map(b=>b.value||(b.pressed?1:0)):[];
 }
-function updKeysHint(){const ns=document.querySelector('.hspd small');if(ns)ns.textContent=PAD.seen?'Nitro · Cross':'Nitro · Space';const el=document.querySelector('.hkeys');if(el)el.textContent=PAD.seen?'R2 throttle · L2 brake · Left stick steer · Cross nitro · Triangle reset · Options pause':'W/S throttle · A/D steer · Space nitro · R reset · C camera · Esc pause'}
+function updKeysHint(){const ns=document.querySelector('.hspd small');if(ns)ns.textContent=PAD.seen?'Nitro · Cross':'Nitro · Space';const el=document.querySelector('.hkeys');if(el)el.textContent=PAD.seen?'R2 throttle · L2 brake · Left stick steer · Cross nitro · R1 drift · Triangle reset · Options pause':'W/S throttle · A/D steer · Space nitro · Shift drift · R reset · C camera · Esc pause'}
 addEventListener('gamepaddisconnected',()=>{if(!padGet()&&mode==='race'&&G&&!G.paused&&G.state!=='done')togglePause()});
 /* ---- touch controls: tilt to steer, GAS and NITRO on the right, BRAKE on the left ---- */
-const TOUCH={btn:{gas:false,brake:false,nitro:false,l:false,r:false},tilt:null,tiltOK:false,listening:false,warned:false,sb:null,rest:restNew()};
+const TOUCH={btn:{gas:false,brake:false,nitro:false,drift:false,l:false,r:false},tilt:null,tiltOK:false,listening:false,warned:false,sb:null,rest:restNew()};
 // laptops and Chromebooks can have a tilt sensor too, but only something held in the hands should steer by tilting
 const coarseMQ=window.matchMedia?matchMedia('(pointer: coarse)'):null,handheld=()=>!!(coarseMQ&&coarseMQ.matches)||/iPhone|iPod|Android.*Mobile/.test(navigator.userAgent);
 addEventListener('orientationchange',()=>{TOUCH.rest=restNew()});
 const touchDev=()=>(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||navigator.maxTouchPoints>0;
 const touchActive=()=>S.set.touch==='on'||(S.set.touch==='auto'&&touchDev());
 function applyTouch(){const on=touchActive();document.body.classList.toggle('touch',on);const sb=$('#startBtn');if(sb&&!sb.disabled&&$('#splash')&&!$('#splash').hidden)sb.textContent=on?'Tap to play':'Click to play';
- const lm=$('#loadmsg');if(lm&&on)lm.innerHTML='Tilt your phone to steer. <b>GAS</b> and <b>NITRO</b> are on the right, <b>BRAKE</b> is on the left.';updKeysHint()}
+ const lm=$('#loadmsg');if(lm&&on)lm.innerHTML='Tilt your phone to steer. <b>GAS</b> and <b>NITRO</b> are on the right, <b>BRAKE</b> and <b>DRIFT</b> are on the left.';updKeysHint()}
 function touchClear(){for(const k in TOUCH.btn)TOUCH.btn[k]=false;document.querySelectorAll('#touch .tb.on').forEach(b=>b.classList.remove('on'))}
 function bindHold(id,k){const el=$('#'+id),ids=new Set();
  const set=v=>{TOUCH.btn[k]=v;el.classList.toggle('on',v)};
@@ -1191,7 +1197,7 @@ function bindHold(id,k){const el=$('#'+id),ids=new Set();
  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('pointerleave',up);
  el.addEventListener('contextmenu',e=>e.preventDefault())}
 function bindTap(id,f){const el=$('#'+id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.classList.add('on');f()});const off=()=>el.classList.remove('on');el.addEventListener('pointerup',off);el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off);el.addEventListener('contextmenu',e=>e.preventDefault())}
-bindHold('tGas','gas');bindHold('tBrake','brake');bindHold('tNitro','nitro');bindHold('tL','l');bindHold('tR','r');
+bindHold('tGas','gas');bindHold('tBrake','brake');bindHold('tNitro','nitro');bindHold('tDrift','drift');bindHold('tL','l');bindHold('tR','r');
 bindTap('tPause',()=>{if(mode==='race'&&G&&(G.state!=='done'||G.online)){touchClear();togglePause()}});
 bindTap('tReset',()=>{if(mode==='race'&&G&&!G.paused&&G.state==='race')respawn(G.player,true)});
 function onTilt(e){if(e.beta==null||e.gamma==null)return;TOUCH.tiltOK=true;
@@ -1203,10 +1209,11 @@ function askTilt(){const D=window.DeviceOrientationEvent;if(!D)return;
  if(typeof D.requestPermission==='function'){D.requestPermission().then(r=>{if(r==='granted')listenTilt();else toast('Motion access was turned down, so steering buttons are on instead')}).catch(()=>{})}
  else listenTilt()}
 const touchSteerBtns=()=>S.set.steer==='buttons'||!TOUCH.tiltOK||!handheld();
-function touchInput(){if(!document.body.classList.contains('touch'))return{thr:0,steer:0,boost:false};const b=TOUCH.btn;let steer=0;
+function touchInput(){if(!document.body.classList.contains('touch'))return{thr:0,steer:0,boost:false,drift:false};const b=TOUCH.btn;let steer=0;
  if(touchSteerBtns())steer=(b.r?1:0)-(b.l?1:0);
  else if(TOUCH.tilt!=null){const full=[.5,.36,.25][S.set.tilt-1]||.36;let s=TOUCH.tilt-TOUCH.rest.c;s=Math.abs(s)<.045?0:(s-Math.sign(s)*.045)/full;steer=clamp(s,-1,1)}
- return{thr:(b.gas?1:0)-(b.brake?1:0),steer,boost:b.nitro}}
+ // DRIFT keeps the gas on, so one thumb can slide from GAS to DRIFT and back
+ return{thr:(b.gas||b.drift?1:0)-(b.brake?1:0),steer,boost:b.nitro,drift:b.drift}}
 function touchHud(){if(!document.body.classList.contains('touch'))return;const sb=touchSteerBtns();if(sb!==TOUCH.sb){TOUCH.sb=sb;document.body.classList.toggle('tbtns',sb)}
  if(S.set.steer==='tilt'&&(!TOUCH.tiltOK||!handheld())&&!TOUCH.warned&&G&&G.time>1){TOUCH.warned=true;toast('Tilt steering is not available here, so steering buttons are on')}}
 addEventListener('visibilitychange',()=>{if(document.hidden)touchClear()});
@@ -1215,7 +1222,7 @@ function goFull(){if(!touchActive())return;const d=document.documentElement,rf=d
  try{const p=rf.call(d);if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
 function playerInput(){
  const k=keys,g=padInput(),t=touchInput();const thr=(k.KeyW||k.ArrowUp?1:0)-(k.KeyS||k.ArrowDown?1:0),steer=(k.KeyD||k.ArrowRight?1:0)-(k.KeyA||k.ArrowLeft?1:0);
- return{thr:clamp(thr+g.thr+t.thr,-1,1),steer:steer||g.steer||t.steer,boost:!!(k.Space||k.ShiftLeft||k.ShiftRight)||g.boost||t.boost};
+ return{thr:clamp(thr+g.thr+t.thr,-1,1),steer:steer||g.steer||t.steer,boost:!!k.Space||g.boost||t.boost,drift:!!(k.ShiftLeft||k.ShiftRight)||g.drift||t.drift};
 }
 function inRect(rc,p){const dx=rc.x-p.cx,dz=rc.z-p.cz;return[dx*p.tx+dz*p.tz,dx*p.sx+dz*p.sz]}
 function phys(rc,inp,dt){
@@ -1224,15 +1231,17 @@ function phys(rc,inp,dt){
  const boosting=inp.boost&&rc.nit>0&&!rc.nLock&&inp.thr>=0;
  if(boosting){rc.nit=Math.max(0,rc.nit-dt);if(rc.nit<=0)rc.nLock=true;if(!rc.boosting&&rc.isP)SFX.whoosh()}else{rc.nit=Math.min(rc.nitMax,rc.nit+dt*rc.regen);if(rc.nLock&&rc.nit>=rc.nitMax*.35&&!inp.boost)rc.nLock=false}
  rc.boosting=boosting;if(rc.pad>0)rc.pad-=dt;if(rc.bump>0)rc.bump-=dt;if(rc.resetCD>0)rc.resetCD-=dt;
- const maxV=rc.st.top*(boosting?1.32:1)*(rc.pad>0?1.22:1)*(rc.off?.62:1);
+ drift(rc,inp,dt);slip(rc,dt);
+ const maxV=rc.st.top*(boosting?1.32:1)*(rc.pad>0?1.22:1)*(rc.off?.62:1)*(rc.rb||1)*(1+.07*(rc.sl||0));
  if(inp.thr>0){const a=rc.st.acc*(boosting||rc.pad>0?1.7:1);if(rc.sp<maxV)rc.sp=Math.min(maxV,rc.sp+a*inp.thr*dt*(1-.45*Math.max(0,rc.sp)/maxV))}
  else if(inp.thr<0){rc.sp-=(rc.sp>0?24:7)*dt;if(rc.sp<-8)rc.sp=-8}
  else rc.sp=damp(rc.sp,0,.4,dt);
  if(rc.sp>maxV)rc.sp=damp(rc.sp,maxV,1.6,dt);
- if(!rc.air){const k=clamp(Math.abs(rc.sp)/7,0,1),turn=1.75*rc.st.turn*(1-.22*clamp(rc.sp/60,0,1));rc.h-=rc.steerV*turn*k*dt*(rc.sp<-.5?-1:1)}
+ if(!rc.air){const k=clamp(Math.abs(rc.sp)/7,0,1),turn=1.75*rc.st.turn*(1-.22*clamp(rc.sp/60,0,1));rc.h-=(rc.dr?rc.dr*rc.dw:rc.steerV)*turn*k*dt*(rc.sp<-.5?-1:1)}
  else rc.h-=rc.steerV*.5*dt;
- const fx=Math.sin(rc.h),fz=Math.cos(rc.h),g=rc.air?.25:2.6*rc.st.grip;
- rc.vx=damp(rc.vx,fx*rc.sp,g,dt);rc.vz=damp(rc.vz,fz*rc.sp,g,dt);
+ const fx=Math.sin(rc.h),fz=Math.cos(rc.h),g=rc.air?.25:2.6*rc.st.grip*(rc.dr?.72:1);
+ const dv=rc.sp*(rc.dr?1+.08*clamp((rc.dw-.2)/.35,0,1):1); // makes up for the speed a hard slide would lose
+ rc.vx=damp(rc.vx,fx*dv,g,dt);rc.vz=damp(rc.vz,fz*dv,g,dt);
  rc.x+=rc.vx*dt;rc.z+=rc.vz*dt;
  const wh=waveH(rc.x,rc.z);
  // ramps
@@ -1262,6 +1271,38 @@ function phys(rc,inp,dt){
   if(rc.bump<=0){const hard=c.t==='rock'||c.t==='island';rc.sp*=hard?.5:c.t==='buoy'?.8:.93;rc.bump=.35;
    if(c.m)c.kick=1;if(c.t!=='soft')splash(rc.x,wh,rc.z,8,.6);if(rc.isP){G.shake=hard?.5:.2;if(c.t!=='soft'){SFX.hit(hard?1:.4);rumble(hard?.9:.3,hard?.6:.4,hard?260:120)}}}}
 }
+/* ---- drifting: hold the button in a corner, slide, and fill the nitro tank ----
+   rc.dr = side the slide goes to (0 = not drifting), rc.dw = how hard it turns, rc.dc = nitro earned in this slide.
+   Nitro comes only from really turning, so holding the button along a straight earns nothing. */
+function drift(rc,inp,dt){
+ if(!rc.isP)return;
+ const can=inp.drift&&!rc.air&&!rc.onRamp&&inp.thr>=0&&rc.sp>9&&!rc.fin;
+ if(rc.dr&&(!can||rc.bump>0)){const c=rc.dc,hit=rc.bump>0;rc.dr=0;rc.dc=0;rc.dHold=true;if(!hit&&!rc.fin&&c>.3*rc.st.nit){const big=c>.8*rc.st.nit;msg('',big?'Huge drift! +nitro':'Nice drift! +nitro',1.1);if(big)SFX.coin();
+   if((S.set.dh||0)<3){S.set.dh=(S.set.dh||0)+1;save()}}}
+ if(!inp.drift)rc.dHold=false;
+ if(!rc.dr&&can&&!rc.dHold&&Math.abs(inp.steer)>.25){rc.dr=Math.sign(inp.steer);rc.dw=Math.abs(rc.steerV);rc.dc=0;SFX.splash(.45);rumble(.1,.35,120)}
+ if(rc.dr){rc.dw=damp(rc.dw,clamp(.42+.72*inp.steer*rc.dr,.06,1.14),9,dt);
+  const e=Math.min(rc.nitMax-rc.nit,DRIFTN*rc.st.nit*clamp((rc.dw-.15)/.6,0,1)*clamp(rc.sp/(rc.st.top*.7),0,1)*(rc.off?0:1)*(rc.boosting?0:1)*dt);rc.nit+=e;rc.dc+=e;
+  if(Math.random()<dt*5)SFX.splash(.12)}
+}
+const DRIFTN=.8;
+/* ---- slipstream: sit close behind another rider for a small speed boost ---- */
+function slip(rc,dt){
+ if(!rc.isP)return;let on=false;
+ if(!rc.air&&!rc.fin&&rc.sp>rc.st.top*.55){const fx=Math.sin(rc.h),fz=Math.cos(rc.h);
+  for(const o of G.racers){if(o===rc||o.gone||o.sp<10)continue;const dx=o.x-rc.x,dz=o.z-rc.z,a=dx*fx+dz*fz;if(a>2.5&&a<18&&Math.abs(dx*fz-dz*fx)<2.6&&Math.cos(o.h-rc.h)>.8){on=true;break}}}
+ const was=rc.sl||0;rc.sl=clamp(was+(on?dt/.6:-dt/.5),0,1);
+ if(rc.sl>=1&&was<1&&!(G.time<(rc.slT||0))){rc.slT=G.time+7;if(!(G.msgT>0))msg('','Slipstream!',.9)}
+}
+/* ---- close racing: rivals push a little harder when they are behind you and ease off a little when they are ahead.
+   Each one aims for its own spot around you, so the pack spreads out instead of sitting on top of you. */
+function packPace(rc,dt){
+ const N=G.W.tr.N;let ref=null,bd=1e9;
+ for(const o of G.racers){if(!(o.isP||o.net)||o.gone||o.fin)continue;const d=Math.abs(o.prog-rc.prog);if(d<bd){bd=d;ref=o}}
+ let k=1;if(ref&&G.state==='race'){const x=clamp(((ref.prog-rc.prog)*G.W.tr.seg+rc.ai.off)/45,-1,1),home=rc.prog>(G.race.laps-.3)*N;
+  k=x>0?1+PACK.up*x*(home?.4:1):1+(rc.boss?PACK.down*.4:PACK.down)*x}
+ rc.rb=damp(rc.rb||1,k,1.5,dt);return rc.rb}
+const PACK={up:.13,down:.08};
 function racerPairs(){const R=G.racers;for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i],b=R[j];if(a.gone||b.gone||(a.net&&b.net))continue;const dx=a.x-b.x,dz=a.z-b.z,d2=dx*dx+dz*dz;if(d2<4.8&&Math.abs(a.y-b.y)<1.5){
  // a remote rider's position belongs to their own computer, so only the local ski gets pushed
  const ka=a.net?0:b.net?1:.5,kb=1-ka,d=Math.sqrt(d2)||.01,nx=dx/d,nz=dz/d,o=2.2-d;a.x+=nx*o*ka;a.z+=nz*o*ka;b.x-=nx*o*kb;b.z-=nz*o*kb;
@@ -1314,16 +1355,18 @@ function bayFinish(){
  ${medal<3?'<div class="note">Keep jumping within 6 seconds to hold your combo, and look for the gold arrow. Harder tricks score more.</div>':''}
  <div class="btns"><button data-m="restart">Go again</button><button class="ghost" data-m="quit">Back to lobby</button></div>`)}
 function visuals(rc,dt){
+ if(rc.isP&&rc.sl>.5&&Math.random()<.5){const q=Math.random()<.5?-1:1,f=3+Math.random()*4,cx=Math.sin(rc.h),cz=Math.cos(rc.h);emit(rc.x+cx*f+cz*q*1.9,rc.y+.6+Math.random()*1.4,rc.z+cz*f-cx*q*1.9,0,0,0,.28,.1,PC.foam,0)}
  const m=rc.mesh,fx=Math.sin(rc.h),fz=Math.cos(rc.h);m.position.set(rc.x,rc.y,rc.z);
  let pitch;if(rc.air)pitch=-clamp(rc.vy*.035,-.45,.45);else{const hf=waveH(rc.x+fx*1.5,rc.z+fz*1.5),hb=waveH(rc.x-fx*1.5,rc.z-fz*1.5);pitch=-(hf-hb)*.3-.08*clamp(rc.sp/30,0,1)}
  if(rc.onRamp)pitch=-Math.atan(rc.onRamp.H/rc.onRamp.L);
- rc.bx=damp(rc.bx||0,pitch,8,dt);rc.bz=damp(rc.bz||0,rc.steerV*.38*clamp(rc.sp/18,0,1),6,dt);
- poseSki(m,rc.bx,rc.h,rc.bz,rc.trick?trickPose(rc.trick.id,rc.trick.p):null);
+ rc.bx=damp(rc.bx||0,pitch,8,dt);const dr=rc.air?0:rc.dr||0;rc.bz=damp(rc.bz||0,(dr?dr*(.3+.25*(rc.dw||.5)):rc.steerV*.38)*clamp(rc.sp/18,0,1),6,dt);rc.dy=damp(rc.dy||0,-dr*.3,7,dt); // the nose points into the slide
+ poseSki(m,rc.bx,rc.h+rc.dy,rc.bz,rc.trick?trickPose(rc.trick.id,rc.trick.p):null);
  m.userData.rider.rotation.z=damp(m.userData.rider.rotation.z,rc.steerV*.25,6,dt);
  if(!rc.air&&Math.abs(rc.sp)>3){const bx=rc.x-fx*rc.len*.5,bz=rc.z-fz*rc.len*.5,wy=rc.y+.1,s=Math.abs(rc.sp);
   emit(bx+(Math.random()-.5)*.8,wy,bz+(Math.random()-.5)*.8,-fx*1.5+(Math.random()-.5)*2.5,.6+Math.random(),-fz*1.5+(Math.random()-.5)*2.5,.8,.35+Math.random()*.3,PC.foam,6);
   if(s>14&&Math.random()<.6)emit(bx,wy+.3,bz,-fx*s*.12+(Math.random()-.5)*1.5,3+s*.08+Math.random()*2,-fz*s*.12+(Math.random()-.5)*1.5,.5,.18+Math.random()*.16,rc.boosting||rc.pad>0?PC.nitro:PC.spray);
-  if(Math.abs(rc.steerV)>.5&&s>12){const sx=fz*Math.sign(rc.steerV),sz=-fx*Math.sign(rc.steerV);emit(rc.x,wy+.2,rc.z,sx*6+(Math.random()-.5)*2,2.5+Math.random()*2.5,sz*6+(Math.random()-.5)*2,.45,.22,PC.spray)}}
+  if(dr&&s>9){const sx=fz*dr,sz=-fx*dr,hot=(rc.dc||0)>.3*rc.st.nit;for(let k=0;k<2;k++)emit(bx,wy+.2,bz,sx*(7+Math.random()*5),2.5+Math.random()*3,sz*(7+Math.random()*5),.6,.22+Math.random()*.16,hot&&k?PC.nitro:PC.spray)}
+  else if(Math.abs(rc.steerV)>.5&&s>12){const sx=fz*Math.sign(rc.steerV),sz=-fx*Math.sign(rc.steerV);emit(rc.x,wy+.2,rc.z,sx*6+(Math.random()-.5)*2,2.5+Math.random()*2.5,sz*6+(Math.random()-.5)*2,.45,.22,PC.spray)}}
 }
 function raceUpdate(dt){
  if(G.paused){engineSet(0,0,false,true);rainSet(true);return}rainSet(false);
@@ -1375,11 +1418,15 @@ function raceUpdate(dt){
 }
 const hudEl={pos:$('#hPos'),ord:$('#hOrd'),lap:$('#hLap'),lapL:$('#hLapL'),time:$('#hTime'),spd:$('#hSpd'),nit:$('#hNit'),board:$('#hBoard'),msg:$('#hMsg'),sub:$('#hSub')};
 const setT=(el,v)=>{if(el.textContent!==v)el.textContent=v};
+/* until someone has landed three good drifts, remind them of the button as they ride into a corner */
+function driftHint(p,dt){if((S.set.dh||0)>=3||G.sm||G.state!=='race'||p.air||p.dr||G.msgT>0)return;G.dhT=(G.dhT==null?3:G.dhT)-dt;if(G.dhT>0)return;
+ const TR=G.W.tr;let c=0;for(let k=2;k<14;k+=3)c=Math.max(c,TR.cv[(p.idx+k)%TR.N]);if(c<.35)return;G.dhT=11;
+ msg('',document.body.classList.contains('touch')?'Hold DRIFT and steer to slide':PAD.seen?'Hold R1 and steer to drift':'Hold Shift and steer to drift',2)}
 function hud(dt){
  const p=G.player,laps=G.race.laps,N=G.W.tr.N,pl=G.state==='done'?G.place:G.order.indexOf(p)+1;
  if(G.sm){const s=G.sm,left=BAY.WIN-(G.time-s.last);setT(hudEl.pos,fmt(s.score));setT(hudEl.ord,' pts');setT(hudEl.lapL,'Combo');setT(hudEl.lap,s.combo?'x'+s.combo+(G.state==='race'&&!p.air?' · '+Math.max(0,left).toFixed(0)+'s to keep it':''):'none yet');setT(hudEl.time,fmtT(BAY.T-G.time))}
  else{setT(hudEl.lapL,'Lap');if(G.tt){setT(hudEl.pos,'');setT(hudEl.ord,'Time trial')}else{setT(hudEl.pos,String(pl));setT(hudEl.ord,ord(pl)+' / '+G.order.length)}setT(hudEl.lap,Math.min(laps,Math.max(1,Math.floor(p.prog/N)+1))+'/'+laps);setT(hudEl.time,fmtT(G.state==='done'?p.ft:G.time))}
- setT(hudEl.spd,String(Math.round(Math.abs(p.sp)*3.6)));hudEl.nit.style.width=(p.nit/p.nitMax*100).toFixed(1)+'%';hudEl.nit.style.opacity=p.nLock?.35:1;
+ setT(hudEl.spd,String(Math.round(Math.abs(p.sp)*3.6)));hudEl.nit.style.width=(p.nit/p.nitMax*100).toFixed(1)+'%';hudEl.nit.style.opacity=p.nLock?.35:1;hudEl.nit.parentNode.classList.toggle('dr',!!p.dr);driftHint(p,dt);
  if(G.msgT>0){G.msgT-=dt;if(G.msgT<=0){hudEl.msg.textContent='';hudEl.sub.textContent=''}}
  G.boardT-=dt;if(G.sm&&G.boardT<=0){G.boardT=.5;hudEl.board.innerHTML=(S.sm.b?`<div class="${G.sm.score>S.sm.b?'me':''}"><b>Best</b>${fmt(S.sm.b)}</div>`:'')+[3,2,1].map(m=>`<div class="${G.sm.score>=BAY.tg[m-1]?'me':''}"><b>${MEDALS[m]}</b>${fmt(BAY.tg[m-1])}</div>`).join('')}if(G.boardT<=0&&G.tt){G.boardT=.5;const tg=G.tt.tg;hudEl.board.innerHTML=(G.tt.best?`<div class="me"><b>Best</b>${fmtT(G.tt.best)}</div>`:'')+[[3,tg.g],[2,tg.s],[1,tg.b]].map(([m,t])=>`<div><b>${MEDALS[m]}</b>${fmtT(t)}</div>`).join('')}
  if(G.boardT<=0){G.boardT=.3;hudEl.board.innerHTML=G.order.map((r,i)=>`<div class="${r.isP?'me':''}"><b>${i+1}</b><i style="background:${r.col}"></i>${esc(r.name)}</div>`).join('')}
@@ -1400,7 +1447,7 @@ function drawMini(){if(!miniBase)return;mctx.clearRect(0,0,180,180);mctx.drawIma
 function togglePause(){if(!G)return;
  if(G.online){if(G.resShown)return;if(G.menu){G.menu=false;closeModal()}else{G.menu=true;showModal(`<h2>Online race</h2><p>The race keeps going while this menu is open.</p><div class="btns"><button data-m="resume">Back to the race</button><button class="danger" data-m="netQuit">${NET.host?'End the race for everyone':'Leave the race'}</button></div>`)}return}
  G.paused=!G.paused;if(G.paused){showModal(`<h2>Paused</h2><p>${esc(G.race.name)} · ${esc(G.race.reg.name)}</p>
- <div class="kbd" style="margin-top:10px"><span><kbd>W</kbd><kbd>S</kbd></span><span>Throttle and brake</span><span><kbd>A</kbd><kbd>D</kbd></span><span>Steer</span><span><kbd>Space</kbd></span><span>Nitro boost (refills over time and from big jumps)</span><span><kbd>R</kbd></span><span>Reset onto the course</span><span><kbd>C</kbd></span><span>Switch camera</span></div>
+ <div class="kbd" style="margin-top:10px"><span><kbd>W</kbd><kbd>S</kbd></span><span>Throttle and brake</span><span><kbd>A</kbd><kbd>D</kbd></span><span>Steer</span><span><kbd>Space</kbd></span><span>Nitro boost (refills over time, from big jumps and from drifting)</span><span><kbd>Shift</kbd></span><span>Hold in a corner to drift</span><span><kbd>R</kbd></span><span>Reset onto the course</span><span><kbd>C</kbd></span><span>Switch camera</span></div>
  <div class="btns"><button data-m="resume">Resume</button><button class="ghost" data-m="restart">Restart</button><button class="danger" data-m="quit">Quit to lobby</button></div>`)}else closeModal()}
 function finishRace(){
  if(G.tt){ttFinish();return}if(G.sm){bayFinish();return}
@@ -1542,12 +1589,12 @@ function pSettings(){
  return`<h3>Move your save</h3><p>Play on your phone, Chromebook and computers: get a code on the device you were playing on, then load it on the other one.</p><div class="chips" style="margin-top:10px"><button data-a="codeShow">Get my save code</button><button class="ghost" data-a="codeAsk">Load a save code</button></div>
  <h3>Pixel look</h3><div class="chips">${pxs.map(([v,n])=>`<button class="sm ${S.set.px===v?'on':'ghost'}" data-a="px" data-v="${v}">${n}</button>`).join('')}</div><p><small>Chunkier pixels also run faster on older laptops.</small></p>
  <h3>Race camera</h3><div class="chips"><button class="sm ${!S.set.cam?'on':'ghost'}" data-a="cam" data-v="0">Close chase</button><button class="sm ${S.set.cam?'on':'ghost'}" data-a="cam" data-v="1">Far chase</button></div>
- <h3>Phone and tablet</h3><div class="chips">${[['auto','Automatic'],['on','Always show'],['off','Hide']].map(([v,n])=>`<button class="sm ${S.set.touch===v?'on':'ghost'}" data-a="touch" data-v="${v}">${n}</button>`).join('')}</div><p><small>On-screen buttons: <b>GAS</b> and <b>NITRO</b> on the right, <b>BRAKE</b> on the left, plus pause and reset at the top. Automatic shows them on touch screens.</small></p>
+ <h3>Phone and tablet</h3><div class="chips">${[['auto','Automatic'],['on','Always show'],['off','Hide']].map(([v,n])=>`<button class="sm ${S.set.touch===v?'on':'ghost'}" data-a="touch" data-v="${v}">${n}</button>`).join('')}</div><p><small>On-screen buttons: <b>GAS</b> and <b>NITRO</b> on the right, <b>BRAKE</b> on the left, plus pause and reset at the top. <b>DRIFT</b> is above BRAKE, or next to GAS when you use steering buttons, and it keeps the gas on for you. Automatic shows them on touch screens.</small></p>
  <h3>Phone steering</h3><div class="chips"><button class="sm ${S.set.steer==='tilt'?'on':'ghost'}" data-a="steer" data-v="tilt">Tilt the phone</button><button class="sm ${S.set.steer==='buttons'?'on':'ghost'}" data-a="steer" data-v="buttons">Steering buttons</button></div>
  ${S.set.steer==='tilt'?`<h3>Tilt sensitivity</h3><div class="chips">${[[1,'Gentle'],[2,'Normal'],[3,'Sharp']].map(([v,n])=>`<button class="sm ${S.set.tilt===v?'on':'ghost'}" data-a="tiltS" data-v="${v}">${n}</button>`).join('')}</div><p><small>Hold the phone sideways like a steering wheel and tilt it left or right. However you hold it during the countdown counts as straight ahead. If tilt does not work on your device, the game shows steering buttons instead.</small></p>`:''}
- <h3>PS5 controller</h3><div class="kbd"><span><kbd>R2</kbd></span><span>Throttle (press harder to go faster)</span><span><kbd>L2</kbd></span><span>Brake and reverse</span><span><kbd>Left stick</kbd></span><span>Steer</span><span><kbd>Cross (X)</kbd></span><span>Nitro boost</span><span><kbd>Triangle</kbd></span><span>Reset onto the course</span><span><kbd>Options</kbd></span><span>Pause</span><span><kbd>D-pad</kbd> <kbd>Cross</kbd></span><span>Choose and press buttons in pause and results menus</span></div><p><small>Plug in or pair your controller, then press any button so the browser can see it. If it ever pulls to one side, pause and let go of the stick for a second to re-centre it. Other standard controllers work too.</small></p>
- <h3>Keyboard</h3><div class="kbd"><span><kbd>W</kbd> <kbd>↑</kbd></span><span>Throttle</span><span><kbd>S</kbd> <kbd>↓</kbd></span><span>Brake and reverse</span><span><kbd>A</kbd><kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd></span><span>Steer</span><span><kbd>Space</kbd> <kbd>Shift</kbd></span><span>Nitro boost</span><span><kbd>R</kbd></span><span>Reset onto the course</span><span><kbd>C</kbd></span><span>Switch camera</span><span><kbd>M</kbd></span><span>Mute music</span><span><kbd>Esc</kbd></span><span>Pause</span></div>
- <h3>Tips</h3><p>Hold <kbd>W</kbd> or <kbd>R2</kbd> as the countdown hits GO for a perfect start. Ramps give big air, and long jumps refill your nitro. Boost pads give a free burst of speed.</p>
+ <h3>PS5 controller</h3><div class="kbd"><span><kbd>R2</kbd></span><span>Throttle (press harder to go faster)</span><span><kbd>L2</kbd></span><span>Brake and reverse</span><span><kbd>Left stick</kbd></span><span>Steer</span><span><kbd>Cross (X)</kbd></span><span>Nitro boost</span><span><kbd>R1</kbd> <kbd>L1</kbd></span><span>Hold in a corner to drift</span><span><kbd>Triangle</kbd></span><span>Reset onto the course</span><span><kbd>Options</kbd></span><span>Pause</span><span><kbd>D-pad</kbd> <kbd>Cross</kbd></span><span>Choose and press buttons in pause and results menus</span></div><p><small>Plug in or pair your controller, then press any button so the browser can see it. If it ever pulls to one side, pause and let go of the stick for a second to re-centre it. Other standard controllers work too.</small></p>
+ <h3>Keyboard</h3><div class="kbd"><span><kbd>W</kbd> <kbd>↑</kbd></span><span>Throttle</span><span><kbd>S</kbd> <kbd>↓</kbd></span><span>Brake and reverse</span><span><kbd>A</kbd><kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd></span><span>Steer</span><span><kbd>Space</kbd></span><span>Nitro boost</span><span><kbd>Shift</kbd></span><span>Hold in a corner to drift</span><span><kbd>R</kbd></span><span>Reset onto the course</span><span><kbd>C</kbd></span><span>Switch camera</span><span><kbd>M</kbd></span><span>Mute music</span><span><kbd>Esc</kbd></span><span>Pause</span></div>
+ <h3>Tips</h3><p>Hold <kbd>W</kbd> or <kbd>R2</kbd> as the countdown hits GO for a perfect start. Ramps give big air, and long jumps refill your nitro. Boost pads give a free burst of speed.</p><p>Hold drift while you steer into a corner to slide around it and fill your nitro. Steer into the slide to tighten it, or away to open it up. Ride close behind another rider to catch their slipstream and go a little faster.</p>
 ${pInstall()}
  <h3>Your save</h3><p>Progress saves automatically in this browser on this device, with no login. Clearing your browser data erases it, so keep a save code somewhere safe as a backup. Time trial ghosts and these settings stay on each device.</p><button class="danger" data-a="reset">Reset all progress</button>`}
 const TABS={tour:['World tour','Travel the globe and race the locals',pTour],garage:['Garage','Upgrade your ride',pGarage],dealer:['Dealer','New jet skis, fresh off the boat',pDealer],paint:['Paint shop','Liveries, decals and rider outfits',pPaint],music:['Music','Laid-back beach tunes for the lobby and races',pMusic],online:['Online','Race your friends with a room code',pOnline],settings:['Settings','Look, controls and save',pSettings]};
@@ -1574,6 +1621,7 @@ function act(a,v){
   case 'netLeave':netReset();NET.err='';netRender();break;
   case 'netCopy':{const code=NET.code;(navigator.clipboard?navigator.clipboard.writeText(code):Promise.reject()).then(()=>toast('Code '+code+' copied. Send it to your friends!')).catch(()=>toast('Your room code is '+code));break}
   case 'netFill':if(NET.host){NET.fill=!NET.fill;roomSync()}break;
+  case 'netEq':if(NET.host){NET.eq=!NET.eq;roomSync()}break;
   case 'netTod':if(NET.host){NET.tod=todOf(v).id;roomSync()}break;
   case 'netWx':if(NET.host){NET.wx=wxOf(v).id;roomSync()}break;
   case 'netRace':hostStart(+v);break;
@@ -1625,8 +1673,8 @@ $('#lobby').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.
    Peer to peer. The host's browser runs the room: it keeps the rider list, runs the vote,
    drives the rival jet skis, relays everyone's positions and decides the finishing order.
    PeerJS's free public service is only used to find each other from the room code. */
-const NETV=2,MAXP=8,PCOLS=['#ff6a4d','#19b5b0','#ffd23f','#8a5cf5','#ff5fa2','#9be15d','#7fc8ff','#ff9f1c'],CODEA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-const NET={st:'off',host:false,code:'',peer:null,conns:{},hc:null,me:null,players:[],fill:true,vote:null,err:'',race:null,racing:false,places:[],seq:0,sent:'',vt:0,jt:0};
+const NETV=3,MAXP=8,PCOLS=['#ff6a4d','#19b5b0','#ffd23f','#8a5cf5','#ff5fa2','#9be15d','#7fc8ff','#ff9f1c'],CODEA='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const NET={st:'off',host:false,code:'',peer:null,conns:{},hc:null,me:null,players:[],fill:true,eq:true,vote:null,err:'',race:null,racing:false,places:[],seq:0,sent:'',vt:0,jt:0};
 const r2=v=>Math.round(v*100)/100,okCol=c=>/^#[0-9a-f]{6}$/i.test(c)?c:'#ffffff';
 function cleanName(s){return String(s||'').replace(/[^A-Za-z0-9 ._'-]/g,'').replace(/\s+/g,' ').trim().slice(0,16)||'Rider'}
 let peerLoad=null;
@@ -1639,7 +1687,7 @@ const PeerCls=()=>window.__FakePeer||window.Peer;
 const ROOMP=['wakeriders-v1-','wakeriders-v2-'],roomId=(c,k)=>ROOMP[k||0]+c.toLowerCase();
 const PEERCFG={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],sdpSemantics:'unified-plan'}};
 /* is a newer copy of the game online? (version.json sits next to the page) */
-const BUILD=12;let updNew=false;
+const BUILD=13;let updNew=false;
 async function checkUpdate(){if(updNew||!/^https?:$/.test(location.protocol)||(window.claude&&window.claude.use))return;try{const x=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!x.ok)return;const j=await x.json();if(+j.build>BUILD){updNew=true;netRender()}}catch(e){}}
 function myProf(){const c=S.skis[S.cur]||{};return{name:cleanName(S.name),ski:S.cur,paint:c.paint,decal:c.decal,suit:S.suit,helmet:S.helmet}}
 function cleanProf(d){return{name:cleanName(d.name),ski:skiDef(d.ski).id,paint:paintOf(d.paint).id,decal:decalOf(d.decal).id,suit:suitOf(d.suit).id,helmet:helmOf(d.helmet).id}}
@@ -1706,7 +1754,7 @@ function hostDrop(c){const id=c.pid;if(!id||!NET.host||NET.conns[id]!==c)return;
  if(G&&G.online){const rc=G.racers.find(r=>r.id===id);if(rc&&!rc.gone){goneRacer(rc);bcast({t:'gone',id})}}
  roomSync();if(pl)toast(pl.name+' left the room')}
 function roomSync(){if(!NET.host)return;const v=NET.vote;
- bcast({t:'room',players:NET.players,fill:NET.fill,tod:NET.tod||'day',wx:NET.wx||'clear',racing:!!NET.race,vote:v?{opts:v.opts,votes:v.votes,left:Math.max(0,(v.ends-performance.now())/1000)}:null});netRender()}
+ bcast({t:'room',players:NET.players,fill:NET.fill,eq:NET.eq,tod:NET.tod||'day',wx:NET.wx||'clear',racing:!!NET.race,vote:v?{opts:v.opts,votes:v.votes,left:Math.max(0,(v.ends-performance.now())/1000)}:null});netRender()}
 const hostPool=()=>RACES.filter(r=>r.gi<=S.unl);
 function hostStart(gi,via){
  if(!NET.host||NET.race||!RACES[gi]||!S.cur)return;
@@ -1718,8 +1766,8 @@ function hostStart(gi,via){
   for(let k=0;grid.length<6;k++){const n=np[k];grid.push({id:'a'+k,ai:1,name:n.n,col:n.c,ski:SKIS[Math.max(0,ti-(r()<.4?1:0))].id,paint:shopPaints()[Math.floor(r()*shopPaints().length)].id,decal:DECALS[Math.floor(r()*DECALS.length)].id})}}
  grid.sort(()=>r()-.5);
  NET.race={gi,ready:{H:true}};NET.places=[];
- const tod=NET.tod||'day',wx=NET.wx||'clear';bcast({t:'start',gi,grid,tod,wx,via:via||''});roomSync();
- engineStop();startRace(gi,{grid,tod,wx})}
+ const tod=NET.tod||'day',wx=NET.wx||'clear';const eq=NET.eq;bcast({t:'start',gi,grid,tod,wx,eq,via:via||''});roomSync();
+ engineStop();startRace(gi,{grid,tod,wx,eq})}
 function netAllReady(){return!!NET.race&&G.racers.every(r=>!r.net||r.gone||NET.race.ready[r.id])}
 function hostGo(){bcast({t:'go'});netGo()}
 function netGo(){if(!G||G.state!=='wait')return;G.state='count';G.cd=3.6;G.lastBeep=4;msg('Get ready',G.race.name+' · '+G.race.laps+' laps')}
@@ -1767,7 +1815,7 @@ function clientMsg(d){
   case 'no':netFail(String(d.why||'The host could not take you in.').slice(0,160));checkUpdate();break;
   case 'welcome':clearTimeout(NET.jt);clearTimeout(NET.tt);NET.me=String(d.id);NET.st='room';NET.sent=JSON.stringify(myProf());toast('You joined room '+NET.code);SFX.coin();if(mode==='lobby')openTab('online',true);break;
   case 'room':{if(!Array.isArray(d.players))return;
-   NET.players=d.players.slice(0,MAXP).map(p=>({...cleanProf(p),id:String(p.id),col:okCol(p.col)}));NET.fill=!!d.fill;NET.tod=todOf(d.tod).id;NET.wx=wxOf(d.wx).id;NET.racing=!!d.racing;
+   NET.players=d.players.slice(0,MAXP).map(p=>({...cleanProf(p),id:String(p.id),col:okCol(p.col)}));NET.fill=!!d.fill;NET.eq=!!d.eq;NET.tod=todOf(d.tod).id;NET.wx=wxOf(d.wx).id;NET.racing=!!d.racing;
    const v=d.vote,mine=NET.vote&&NET.vote.votes[NET.me];
    NET.vote=v&&Array.isArray(v.opts)?{opts:v.opts.filter(g=>RACES[g]).slice(0,4),votes:Object.assign({},v.votes||{}),ends:performance.now()+clamp(+v.left||0,0,30)*1000}:null;
    if(NET.vote&&mine!=null&&NET.vote.votes[NET.me]==null)NET.vote.votes[NET.me]=mine;
@@ -1776,7 +1824,7 @@ function clientMsg(d){
    const grid=d.grid.slice(0,12).map(g=>({...cleanProf(g),id:String(g.id),ai:!!g.ai,col:okCol(g.col)}));
    if(!grid.some(g=>g.id===NET.me)){toast('A race just started. You will ride in the next one.');return}
    NET.vote=null;NET.places=[];NET.racing=true;if(d.via==='vote')toast('The riders voted for '+race.name);
-   engineStop();startRace(d.gi,{grid,tod:todOf(d.tod).id,wx:wxOf(d.wx).id});break}
+   engineStop();startRace(d.gi,{grid,tod:todOf(d.tod).id,wx:wxOf(d.wx).id,eq:!!d.eq});break}
   case 'go':netGo();break;
   case 'S':if(G&&G.online&&Array.isArray(d.r))for(const s of d.r){if(!s||s.id===NET.me)continue;const rc=G.racers.find(r=>r.id===s.id);if(rc&&rc.net&&!rc.gone)netState(rc,s)}break;
   case 'pl':if(Array.isArray(d.p))NET.places=d.p.slice(0,12).map(String);break;
@@ -1787,19 +1835,19 @@ function clientMsg(d){
 /* ---- racing online ---- */
 function goneRacer(rc){rc.gone=true;rc.mesh.visible=false}
 function netState(rc,d){const n=v=>typeof v==='number'&&isFinite(v)?v:0,N=G.W.tr.N;
- const s={x:n(d.x),z:n(d.z),y:clamp(n(d.y),-6,60),h:n(d.h),sp:clamp(n(d.sp),-20,200),vx:clamp(n(d.vx),-200,200),vz:clamp(n(d.vz),-200,200),sv:clamp(n(d.sv),-1,1),b:d.b?1:0,a:d.a?1:0,p:Math.round(n(d.p)),i:((Math.round(n(d.i))%N)+N)%N,f:d.f?1:0,ft:n(d.ft),tk:Math.round(typeof d.tk==='number'?d.tk:-1),tp:clamp(n(d.tp),0,1),td:clamp(n(d.td),.3,5)};
+ const s={x:n(d.x),z:n(d.z),y:clamp(n(d.y),-6,60),h:n(d.h),sp:clamp(n(d.sp),-20,200),vx:clamp(n(d.vx),-200,200),vz:clamp(n(d.vz),-200,200),sv:clamp(n(d.sv),-1,1),dr:Math.sign(n(d.dr)),b:d.b?1:0,a:d.a?1:0,p:Math.round(n(d.p)),i:((Math.round(n(d.i))%N)+N)%N,f:d.f?1:0,ft:n(d.ft),tk:Math.round(typeof d.tk==='number'?d.tk:-1),tp:clamp(n(d.tp),0,1),td:clamp(n(d.td),.3,5)};
  const first=!rc.ns;rc.ns=s;rc.nAge=0;if(first||Math.hypot(s.x-rc.x,s.z-rc.z)>40){rc.x=s.x;rc.z=s.z;rc.y=s.y+waveH(s.x,s.z);rc.h=s.h}}
 function netRacer(rc,dt){const s=rc.ns;if(!s)return;rc.nAge+=dt;const a=Math.min(rc.nAge,.25);
  rc.x=damp(rc.x,s.x+s.vx*a,10,dt);rc.z=damp(rc.z,s.z+s.vz*a,10,dt);rc.y=damp(rc.y,s.y+waveH(rc.x,rc.z),12,dt); // heights travel relative to the water, because each computer has its own waves
  rc.h+=wrapA(s.h-rc.h)*(1-Math.exp(-12*dt));
- rc.sp=s.sp;rc.vx=s.vx;rc.vz=s.vz;rc.vy=0;rc.steerV=s.sv;rc.boosting=!!s.b;rc.pad=0;rc.air=!!s.a;rc.onRamp=null;rc.prog=s.p;rc.idx=s.i;
+ rc.sp=s.sp;rc.vx=s.vx;rc.vz=s.vz;rc.vy=0;rc.steerV=s.sv;rc.dr=s.dr;rc.boosting=!!s.b;rc.pad=0;rc.air=!!s.a;rc.onRamp=null;rc.prog=s.p;rc.idx=s.i;
  rc.trick=s.tk>=0&&TRICKS[s.tk]?{id:TRICKS[s.tk].id,D:s.td,p:Math.min(1,s.tp+rc.nAge/s.td)}:null;
  if(s.f&&!rc.fin){rc.fin=true;rc.ft=s.ft}}
 function netOrder(){const pi=rc=>{const i=NET.places.indexOf(rc.id);return i<0?99:i};
  return G.racers.filter(r=>!r.gone).sort((a,b)=>(pi(a)-pi(b))||(b.fin-a.fin)||(a.fin&&b.fin?a.ft-b.ft:0)||(b.prog-a.prog))}
 function netTick(dt){
  G.netT-=dt;if(G.netT>0)return;G.netT=1/15;
- const st=rc=>({id:rc.id,x:r2(rc.x),z:r2(rc.z),y:r2(rc.y-waveH(rc.x,rc.z)),h:r2(rc.h),sp:r2(rc.sp),vx:r2(rc.vx),vz:r2(rc.vz),sv:r2(rc.steerV),b:rc.boosting||rc.pad>0?1:0,a:rc.air?1:0,p:rc.prog,i:rc.idx,f:rc.fin?1:0,ft:r2(rc.ft),tk:rc.trick?TRICKS.findIndex(t=>t.id===rc.trick.id):-1,tp:rc.trick?r2(rc.trick.p):0,td:rc.trick?r2(rc.trick.D):0});
+ const st=rc=>({id:rc.id,x:r2(rc.x),z:r2(rc.z),y:r2(rc.y-waveH(rc.x,rc.z)),h:r2(rc.h),sp:r2(rc.sp),vx:r2(rc.vx),vz:r2(rc.vz),sv:r2(rc.steerV),dr:rc.dr||0,b:rc.boosting||rc.pad>0?1:0,a:rc.air?1:0,p:rc.prog,i:rc.idx,f:rc.fin?1:0,ft:r2(rc.ft),tk:rc.trick?TRICKS.findIndex(t=>t.id===rc.trick.id):-1,tp:rc.trick?r2(rc.trick.p):0,td:rc.trick?r2(rc.trick.D):0});
  if(!NET.host){toHost({t:'s',...st(G.player)});return}
  const list=[];for(const rc of G.racers){if(rc.gone)continue;if(!rc.net)list.push(st(rc));else if(rc.ns)list.push({id:rc.id,...rc.ns})}
  bcast({t:'S',r:list});
@@ -1832,7 +1880,7 @@ function pOnline(){
   <h3>Your rider name</h3><input class="tin" id="netName" maxlength="16" value="${esc(S.name)}" autocomplete="off" spellcheck="false" aria-label="Your rider name">
   <h3>Host a room</h3><p>Open a room on this computer and send the code to your friends. Your browser runs the room, so there is no server to pay for. Keep this tab open, and in front while you race.</p><button data-a="netHost">Host a room</button>
   <h3>Join a room</h3><p>Type the 5 character code from your host.</p><div class="joinrow"><input class="tin code" id="joinCode" maxlength="12" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button data-a="netJoin">Join</button></div>
-  <p><small>Rooms hold up to 8 riders. With fewer than 5 riders the host picks the race. With 5 or more, everyone votes. You race the jet ski you are riding now, and online races pay coins at your own World tour level.</small></p>`;
+  <p><small>Rooms hold up to 8 riders. With fewer than 5 riders the host picks the race. With 5 or more, everyone votes. Everyone gets the same speed and handling unless the host turns that off, and online races pay coins at your own World tour level.</small></p>`;
  if(NET.st==='connecting')return`<div class="reg"><h3>${NET.host?'Opening a room…':'Joining room '+esc(NET.code)+'…'}</h3><p>${NET.trying?'No answer yet, still looking. Check the code, and ask the host to keep the game open on their screen.':'This takes a few seconds.'}</p></div><button class="ghost" data-a="netLeave">Cancel</button>`;
  const n=NET.players.length,isH=NET.host,v=NET.vote;
  let h=`<div class="reg roomc"><small>Room code</small><div class="bigcode disp">${esc(NET.code)}</div>${isH?'<button class="sm" data-a="netCopy">Copy code</button>':''}</div>${isH?(NET.sig?'<p><small>Switching apps to send the code? Come back to the game afterwards. Friends can only join while it is open on your screen.</small></p>':'<div class="note warn" style="margin:12px 0 0">Reconnecting your room. Friends can join again in a few seconds.</div>'):''}
@@ -1841,11 +1889,11 @@ function pOnline(){
   h+=`<h3>Vote for the race · <span id="voteT">${Math.max(0,Math.ceil((v.ends-performance.now())/1000))}</span>s</h3>`+v.opts.map(gi=>{const r=RACES[gi],c=cnt[gi]||0;return`<div class="race ${mine===gi?'sel':''}"><div><h4>${esc(r.name)}</h4><div class="meta">${esc(r.reg.name)} · ${r.laps} laps</div></div><div style="text-align:right"><div class="badge" style="margin-bottom:6px">${c} vote${c===1?'':'s'}</div><button class="sm ${mine===gi?'on':''}" data-a="netVote" data-v="${gi}">${mine===gi?'Your pick':'Vote'}</button></div></div>`}).join('')}
  else if(!isH&&NET.racing)h+=`<div class="note">A race is running. You will ride in the next one.</div>`;
  else if(isH){
-  h+=`<h3>Race options</h3><div class="chips"><button class="sm ${NET.fill?'on':'ghost'}" data-a="netFill">Rivals fill empty spots: ${NET.fill?'on':'off'}</button></div><div class="chips" style="margin-top:8px;align-items:center"><b>Time of day</b>${TODS.map(t=>`<button class="sm ${(NET.tod||'day')===t.id?'on':'ghost'}" data-a="netTod" data-v="${t.id}">${t.name}</button>`).join('')}</div><div style="margin-top:8px">${wxRow(NET.wx||'clear','netWx')}</div>`;
+  h+=`<h3>Race options</h3><div class="chips"><button class="sm ${NET.fill?'on':'ghost'}" data-a="netFill">Rivals fill empty spots: ${NET.fill?'on':'off'}</button><button class="sm ${NET.eq?'on':'ghost'}" data-a="netEq">Equal jet skis: ${NET.eq?'on':'off'}</button></div><p><small>${NET.eq?'Everyone gets the same speed and handling. Your jet ski, paint and outfit still look like yours.':'Everyone races with their own jet ski and upgrades, so faster skis have an advantage.'}</small></p><div class="chips" style="margin-top:8px;align-items:center"><b>Time of day</b>${TODS.map(t=>`<button class="sm ${(NET.tod||'day')===t.id?'on':'ghost'}" data-a="netTod" data-v="${t.id}">${t.name}</button>`).join('')}</div><div style="margin-top:8px">${wxRow(NET.wx||'clear','netWx')}</div>`;
   if(n<2)h+=`<div class="note">Send the code to your friends. You need at least one more rider to start.</div>`;
   if(n>=5)h+=`<p>There are ${n} riders, so everyone votes on the race.</p><button data-a="netVoteStart">Start the vote</button>`;
   else h+=`<h3>Pick the race</h3><p><small>With fewer than 5 riders the host picks. Every race you have unlocked in the World tour is here.</small></p>`+hostPool().map(r=>`<div class="race"><div><h4>${esc(r.name)}</h4><div class="meta">${esc(r.reg.name)} · ${r.laps} laps</div></div><button data-a="netRace" data-v="${r.gi}" ${n<2?'disabled':''}>Race</button></div>`).join('')}
- else h+=`<div class="note">${n>=5?'Waiting for the host to start the vote.':'Waiting for the host to pick a race.'}</div>`;
+ else h+=`<div class="note">${n>=5?'Waiting for the host to start the vote.':'Waiting for the host to pick a race.'}<br><small>${NET.eq?'Equal jet skis are on: everyone has the same speed.':'Equal jet skis are off: everyone uses their own ski and upgrades.'}</small></div>`;
  return h+`<p style="margin-top:16px"><button class="danger" data-a="netLeave">${isH?'Close the room':'Leave the room'}</button></p>`}
 
 /* ================= save codes: move a save to another device =================
