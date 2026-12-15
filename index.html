@@ -142,12 +142,20 @@ body.touch .nbar{width:170px;margin:4px auto 0}
 #tNitro{right:max(30px,calc(env(safe-area-inset-right) + 8px));bottom:18px;width:102px;height:86px;border-radius:26px!important;background:linear-gradient(135deg,#3fe0ff,#a678ff)}
 #tBrake{left:max(22px,env(safe-area-inset-left));bottom:22px;width:106px;height:106px;background:var(--coral)}
 #tDrift{left:max(22px,env(safe-area-inset-left));bottom:142px;width:100px;height:100px;background:#ff9f1c}
-body.tbtns #tDrift{left:auto;right:max(150px,calc(env(safe-area-inset-right) + 128px));bottom:132px;width:92px;height:92px}
-@media (max-height:350px){body:not(.tbtns) #tDrift{bottom:134px;width:78px;height:78px;font-size:17px}}
-#tL,#tR{display:none;bottom:22px;width:92px;height:92px;background:var(--sun);font-size:34px}
-#tL{left:max(22px,env(safe-area-inset-left))}#tR{left:max(128px,calc(env(safe-area-inset-left) + 106px))}
-body.tbtns #tL,body.tbtns #tR{display:block}
-body.tbtns #tBrake{bottom:128px;width:92px;height:92px}
+@media (max-height:350px){#tDrift{bottom:134px;width:78px;height:78px;font-size:17px}}
+#tStick{display:none;position:absolute;left:0;bottom:0;width:50%;top:96px;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#tBase{position:absolute;left:max(26px,calc(env(safe-area-inset-left) + 8px));bottom:24px;width:136px;height:136px;border-radius:50%;border:4px solid var(--ink);background:rgba(255,243,217,.45);pointer-events:none;opacity:.85}
+#tBase.on{opacity:1}
+#tBase b{position:absolute;left:0;right:0;text-align:center;font-family:'Lilita One',sans-serif;font-weight:400;font-size:13px;letter-spacing:.5px;color:#fff;text-shadow:0 2px 0 var(--ink),0 0 3px var(--ink)}
+#tBase b:first-child{top:7px}#tBase b:last-child{bottom:7px}
+#tKnob{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:4px solid var(--ink);background:var(--sun);box-shadow:0 4px 0 var(--ink);box-sizing:border-box}
+body.tstick #tStick{display:block}
+body.tstick #hud #touch #tGas,body.tstick #hud #touch #tBrake{display:none}
+body.tstick #tDrift{left:auto;right:max(20px,env(safe-area-inset-right));bottom:22px;width:116px;height:116px;font-size:23px}
+body.tstick #tNitro{right:max(112px,calc(env(safe-area-inset-right) + 92px));bottom:126px;width:92px;height:92px;border-radius:50%!important;font-size:18px}
+@media (max-height:350px){body.tstick #tDrift{width:108px;height:108px;bottom:14px}body.tstick #tNitro{width:80px;height:80px;bottom:108px}#tBase{bottom:14px}}
+@media (orientation:portrait){body.touch .hspd{bottom:236px}}
+@media (max-width:350px){#tBase{left:14px;width:124px;height:124px}body.tstick #tDrift{width:100px;height:100px;right:14px}body.tstick #tNitro{width:84px;height:84px;right:80px;bottom:130px}}
 #tTop{position:absolute;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:10px}
 #hud #touch #tTop .tb{position:static;width:50px;height:50px;border-radius:14px;font-size:22px;background:rgba(255,243,217,.92);color:var(--ink);text-shadow:none;font-family:Nunito,sans-serif;font-weight:900}
 #tRot{display:none;position:absolute;top:70px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;font-weight:900;padding:6px 14px;border-radius:10px;width:max-content;max-width:min(80vw,420px);text-align:center}
@@ -240,7 +248,7 @@ body.tbtns #tBrake{bottom:128px;width:92px;height:92px}
   <div id="hSub"></div>
   <div class="hkeys">W/S throttle · A/D steer · Space nitro · Shift drift · R reset · C camera · Esc pause</div>
   <div id="touch"><div id="tTop"><button class="tb" id="tPause" aria-label="Pause">II</button><button class="tb" id="tReset" aria-label="Reset onto the course">&#8634;</button></div><div id="tRot">Turn your phone sideways for the best view</div>
-   <button class="tb" id="tL" aria-label="Steer left">&#9664;</button><button class="tb" id="tR" aria-label="Steer right">&#9654;</button><button class="tb" id="tBrake">BRAKE</button><button class="tb" id="tGas">GAS</button><button class="tb" id="tNitro">NITRO</button><button class="tb" id="tDrift">DRIFT</button></div>
+   <div id="tStick" aria-label="Joystick"><div id="tBase"><b>GAS</b><i id="tKnob"></i><b>BRAKE</b></div></div><button class="tb" id="tBrake">BRAKE</button><button class="tb" id="tGas">GAS</button><button class="tb" id="tNitro">NITRO</button><button class="tb" id="tDrift">DRIFT</button></div>
 </div>
 
 <div id="modal" class="modal" hidden><div class="box" id="mbox"></div></div>
@@ -506,7 +514,7 @@ const NPCS=[{n:'Kai',c:'#ff6a4d'},{n:'Marisol',c:'#19b5b0'},{n:'Dex',c:'#8a5cf5'
 
 /* ================= save (browser, plus account sync when available) ================= */
 const KEY='wakeRiders.save.v1';
-const fresh=()=>({v:1,t:0,coins:1500,skis:{},cur:null,paints:['white'],decals:['none'],music:['sunny'],lobbyM:'sunny',raceM:'sunny',best:{},wins:{},unl:0,name:'',suit:'classic',helmet:'match',suits:['classic'],helmets:['match'],tricks:['spin'],trickEq:['spin'],tod:'day',wx:'clear',sm:{b:0,m:0},tt:{},cups:{},set:{mus:.55,sfx:.8,px:2,cam:0,touch:'auto',steer:'tilt',tilt:2},intro:false});
+const fresh=()=>({v:1,t:0,coins:1500,skis:{},cur:null,paints:['white'],decals:['none'],music:['sunny'],lobbyM:'sunny',raceM:'sunny',best:{},wins:{},unl:0,name:'',suit:'classic',helmet:'match',suits:['classic'],helmets:['match'],tricks:['spin'],trickEq:['spin'],tod:'day',wx:'clear',sm:{b:0,m:0},tt:{},cups:{},set:{mus:.55,sfx:.8,px:2,cam:0,touch:'auto',ctl:'stick',tilt:2},intro:false});
 function normalize(s){const f=fresh();s=Object.assign(f,s||{});s.set=Object.assign(fresh().set,s.set||{});for(const k of ['paints','decals','music','suits','helmets','tricks','trickEq'])if(!Array.isArray(s[k]))s[k]=f[k];
  s.wx=wxOf(s.wx).id;for(const k of ['tt','cups','sm'])if(!s[k]||typeof s[k]!=='object')s[k]=f[k];
  s.trickEq=s.trickEq.filter(t=>s.tricks.includes(t)).slice(0,3);if(!s.suits.includes(s.suit))s.suit='classic';if(!s.helmets.includes(s.helmet))s.helmet='match';for(let i=0;i<RACES.length-1;i++)if(s.unl===i&&s.best[RACES[i].id]<=3)s.unl=i+1;return s}
@@ -1178,16 +1186,17 @@ function padPoll(){
 }
 function updKeysHint(){const ns=document.querySelector('.hspd small');if(ns)ns.textContent=PAD.seen?'Nitro · Cross':'Nitro · Space';const el=document.querySelector('.hkeys');if(el)el.textContent=PAD.seen?'R2 throttle · L2 brake · Left stick steer · Cross nitro · R1 drift · Triangle reset · Options pause':'W/S throttle · A/D steer · Space nitro · Shift drift · R reset · C camera · Esc pause'}
 addEventListener('gamepaddisconnected',()=>{if(!padGet()&&mode==='race'&&G&&!G.paused&&G.state!=='done')togglePause()});
-/* ---- touch controls: tilt to steer, GAS and NITRO on the right, BRAKE on the left ---- */
-const TOUCH={btn:{gas:false,brake:false,nitro:false,drift:false,l:false,r:false},tilt:null,tiltOK:false,listening:false,warned:false,sb:null,rest:restNew()};
+/* ---- touch controls: a joystick on the left (gas, brake and steering) with DRIFT and NITRO on the right,
+   or tilt steering with GAS and NITRO on the right and BRAKE and DRIFT on the left ---- */
+const TOUCH={btn:{gas:false,brake:false,nitro:false,drift:false},stick:{id:null,x:0,y:0,cx:0,cy:0},tilt:null,tiltOK:false,listening:false,warned:false,sb:null,rest:restNew()};
 // laptops and Chromebooks can have a tilt sensor too, but only something held in the hands should steer by tilting
 const coarseMQ=window.matchMedia?matchMedia('(pointer: coarse)'):null,handheld=()=>!!(coarseMQ&&coarseMQ.matches)||/iPhone|iPod|Android.*Mobile/.test(navigator.userAgent);
 addEventListener('orientationchange',()=>{TOUCH.rest=restNew()});
 const touchDev=()=>(window.matchMedia&&matchMedia('(pointer: coarse)').matches)||navigator.maxTouchPoints>0;
 const touchActive=()=>S.set.touch==='on'||(S.set.touch==='auto'&&touchDev());
 function applyTouch(){const on=touchActive();document.body.classList.toggle('touch',on);const sb=$('#startBtn');if(sb&&!sb.disabled&&$('#splash')&&!$('#splash').hidden)sb.textContent=on?'Tap to play':'Click to play';
- const lm=$('#loadmsg');if(lm&&on)lm.innerHTML='Tilt your phone to steer. <b>GAS</b> and <b>NITRO</b> are on the right, <b>BRAKE</b> and <b>DRIFT</b> are on the left.';updKeysHint()}
-function touchClear(){for(const k in TOUCH.btn)TOUCH.btn[k]=false;document.querySelectorAll('#touch .tb.on').forEach(b=>b.classList.remove('on'))}
+ const lm=$('#loadmsg');if(lm&&on)lm.innerHTML=S.set.ctl==='tilt'?'Tilt your phone to steer. <b>GAS</b> and <b>NITRO</b> are on the right, <b>BRAKE</b> and <b>DRIFT</b> are on the left.':'Joystick on the left: up for <b>GAS</b>, down for <b>BRAKE</b>, sideways to steer. <b>DRIFT</b> and <b>NITRO</b> are on the right.';updKeysHint()}
+function touchClear(){stickClear();for(const k in TOUCH.btn)TOUCH.btn[k]=false;document.querySelectorAll('#touch .tb.on').forEach(b=>b.classList.remove('on'))}
 function bindHold(id,k){const el=$('#'+id),ids=new Set();
  const set=v=>{TOUCH.btn[k]=v;el.classList.toggle('on',v)};
  const up=e=>{ids.delete(e.pointerId);set(ids.size>0)};
@@ -1197,7 +1206,24 @@ function bindHold(id,k){const el=$('#'+id),ids=new Set();
  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('pointerleave',up);
  el.addEventListener('contextmenu',e=>e.preventDefault())}
 function bindTap(id,f){const el=$('#'+id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.classList.add('on');f()});const off=()=>el.classList.remove('on');el.addEventListener('pointerup',off);el.addEventListener('pointerleave',off);el.addEventListener('pointercancel',off);el.addEventListener('contextmenu',e=>e.preventDefault())}
-bindHold('tGas','gas');bindHold('tBrake','brake');bindHold('tNitro','nitro');bindHold('tDrift','drift');bindHold('tL','l');bindHold('tR','r');
+bindHold('tGas','gas');bindHold('tBrake','brake');bindHold('tNitro','nitro');bindHold('tDrift','drift');
+/* the joystick: touch it and it answers straight away, or put a thumb anywhere else on the left half and it comes to the thumb */
+const STICKR=52;
+function stickDraw(){const t=TOUCH.stick,b=$('#tBase'),on=t.id!=null;b.classList.toggle('on',on);b.style.transform=on&&(t.ox||t.oy)?`translate(${t.ox}px,${t.oy}px)`:'';$('#tKnob').style.transform=`translate(${t.x*STICKR}px,${t.y*STICKR}px)`}
+function stickClear(){const t=TOUCH.stick;t.id=null;t.x=t.y=0;t.ox=t.oy=0;stickDraw()}
+function stickMove(e){const t=TOUCH.stick;let x=(e.clientX-t.cx)/STICKR,y=(e.clientY-t.cy)/STICKR;const m=Math.hypot(x,y);if(m>1){x/=m;y/=m}t.x=x;t.y=y;stickDraw()}
+{const z=$('#tStick');
+ z.addEventListener('pointerdown',e=>{e.preventDefault();const t=TOUCH.stick;if(t.id!=null)return;t.ox=t.oy=0;$('#tBase').style.transform='';
+  const b=$('#tBase').getBoundingClientRect(),q=z.getBoundingClientRect();t.cx=b.left+b.width/2;t.cy=b.top+b.height/2;
+  if(Math.hypot(e.clientX-t.cx,e.clientY-t.cy)>b.width/2+12){const h=b.width/2,nx=clamp(e.clientX,h,Math.max(h,q.right-h)),ny=clamp(e.clientY,q.top+h,Math.max(q.top+h,q.bottom-h));t.ox=nx-t.cx;t.oy=ny-t.cy;t.cx=nx;t.cy=ny}
+  t.id=e.pointerId;try{z.setPointerCapture(e.pointerId)}catch(x){}if(navigator.vibrate)try{navigator.vibrate(8)}catch(x){}stickMove(e)});
+ z.addEventListener('pointermove',e=>{if(e.pointerId===TOUCH.stick.id)stickMove(e)});
+ for(const k of['pointerup','pointercancel','lostpointercapture'])z.addEventListener(k,e=>{if(e.pointerId===TOUCH.stick.id)stickClear()});
+ z.addEventListener('contextmenu',e=>e.preventDefault())}
+/* leaning sideways keeps the gas on, so corners only need one thumb; only a clear pull downwards brakes */
+function stickInput(){const t=TOUCH.stick,m=Math.hypot(t.x,t.y),ax=Math.abs(t.x);
+ return{thr:t.y>.45?-clamp((t.y-.4)/.35,0,1):clamp((m-.18)/.3,0,1),steer:ax<.12?0:Math.sign(t.x)*Math.pow(clamp((ax-.12)/.7,0,1),1.25)}}
+
 bindTap('tPause',()=>{if(mode==='race'&&G&&(G.state!=='done'||G.online)){touchClear();togglePause()}});
 bindTap('tReset',()=>{if(mode==='race'&&G&&!G.paused&&G.state==='race')respawn(G.player,true)});
 function onTilt(e){if(e.beta==null||e.gamma==null)return;TOUCH.tiltOK=true;
@@ -1206,18 +1232,18 @@ function onTilt(e){if(e.beta==null||e.gamma==null)return;TOUCH.tiltOK=true;
  const dx=Math.cos(b)*Math.sin(g),dy=-Math.sin(b);TOUCH.tilt=dx*Math.cos(ang)-dy*Math.sin(ang)}
 function listenTilt(){if(TOUCH.listening)return;TOUCH.listening=true;addEventListener('deviceorientation',onTilt)}
 function askTilt(){const D=window.DeviceOrientationEvent;if(!D)return;
- if(typeof D.requestPermission==='function'){D.requestPermission().then(r=>{if(r==='granted')listenTilt();else toast('Motion access was turned down, so steering buttons are on instead')}).catch(()=>{})}
+ if(typeof D.requestPermission==='function'){D.requestPermission().then(r=>{if(r==='granted')listenTilt();else toast('Motion access was turned down, so the joystick is on instead')}).catch(()=>{})}
  else listenTilt()}
-const touchSteerBtns=()=>S.set.steer==='buttons'||!TOUCH.tiltOK||!handheld();
+const stickOn=()=>S.set.ctl!=='tilt'||!TOUCH.tiltOK||!handheld();
 function touchInput(){if(!document.body.classList.contains('touch'))return{thr:0,steer:0,boost:false,drift:false};const b=TOUCH.btn;let steer=0;
- if(touchSteerBtns())steer=(b.r?1:0)-(b.l?1:0);
- else if(TOUCH.tilt!=null){const full=[.5,.36,.25][S.set.tilt-1]||.36;let s=TOUCH.tilt-TOUCH.rest.c;s=Math.abs(s)<.045?0:(s-Math.sign(s)*.045)/full;steer=clamp(s,-1,1)}
+ if(stickOn())return{...stickInput(),boost:b.nitro,drift:b.drift};
+ if(TOUCH.tilt!=null){const full=[.5,.36,.25][S.set.tilt-1]||.36;let s=TOUCH.tilt-TOUCH.rest.c;s=Math.abs(s)<.045?0:(s-Math.sign(s)*.045)/full;steer=clamp(s,-1,1)}
  // DRIFT keeps the gas on, so one thumb can slide from GAS to DRIFT and back
  return{thr:(b.gas||b.drift?1:0)-(b.brake?1:0),steer,boost:b.nitro,drift:b.drift}}
-function touchHud(){if(!document.body.classList.contains('touch'))return;const sb=touchSteerBtns();if(sb!==TOUCH.sb){TOUCH.sb=sb;document.body.classList.toggle('tbtns',sb)}
- if(S.set.steer==='tilt'&&(!TOUCH.tiltOK||!handheld())&&!TOUCH.warned&&G&&G.time>1){TOUCH.warned=true;toast('Tilt steering is not available here, so steering buttons are on')}}
+function touchHud(){if(!document.body.classList.contains('touch'))return;const sb=stickOn();if(sb!==TOUCH.sb){TOUCH.sb=sb;touchClear();document.body.classList.toggle('tstick',sb)}
+ if(S.set.ctl==='tilt'&&(!TOUCH.tiltOK||!handheld())&&!TOUCH.warned&&G&&G.time>1){TOUCH.warned=true;toast('Tilt steering is not available here, so the joystick is on')}}
 addEventListener('visibilitychange',()=>{if(document.hidden)touchClear()});
-const gasHeld=()=>!!(keys.KeyW||keys.ArrowUp||padInput().thr>.5||TOUCH.btn.gas);
+const gasHeld=()=>!!(keys.KeyW||keys.ArrowUp||padInput().thr>.5||touchInput().thr>.5);
 function goFull(){if(!touchActive())return;const d=document.documentElement,rf=d.requestFullscreen||d.webkitRequestFullscreen;if(!rf||document.fullscreenElement)return;
  try{const p=rf.call(d);if(p&&p.then)p.then(()=>{try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
 function playerInput(){
@@ -1589,9 +1615,9 @@ function pSettings(){
  return`<h3>Move your save</h3><p>Play on your phone, Chromebook and computers: get a code on the device you were playing on, then load it on the other one.</p><div class="chips" style="margin-top:10px"><button data-a="codeShow">Get my save code</button><button class="ghost" data-a="codeAsk">Load a save code</button></div>
  <h3>Pixel look</h3><div class="chips">${pxs.map(([v,n])=>`<button class="sm ${S.set.px===v?'on':'ghost'}" data-a="px" data-v="${v}">${n}</button>`).join('')}</div><p><small>Chunkier pixels also run faster on older laptops.</small></p>
  <h3>Race camera</h3><div class="chips"><button class="sm ${!S.set.cam?'on':'ghost'}" data-a="cam" data-v="0">Close chase</button><button class="sm ${S.set.cam?'on':'ghost'}" data-a="cam" data-v="1">Far chase</button></div>
- <h3>Phone and tablet</h3><div class="chips">${[['auto','Automatic'],['on','Always show'],['off','Hide']].map(([v,n])=>`<button class="sm ${S.set.touch===v?'on':'ghost'}" data-a="touch" data-v="${v}">${n}</button>`).join('')}</div><p><small>On-screen buttons: <b>GAS</b> and <b>NITRO</b> on the right, <b>BRAKE</b> on the left, plus pause and reset at the top. <b>DRIFT</b> is above BRAKE, or next to GAS when you use steering buttons, and it keeps the gas on for you. Automatic shows them on touch screens.</small></p>
- <h3>Phone steering</h3><div class="chips"><button class="sm ${S.set.steer==='tilt'?'on':'ghost'}" data-a="steer" data-v="tilt">Tilt the phone</button><button class="sm ${S.set.steer==='buttons'?'on':'ghost'}" data-a="steer" data-v="buttons">Steering buttons</button></div>
- ${S.set.steer==='tilt'?`<h3>Tilt sensitivity</h3><div class="chips">${[[1,'Gentle'],[2,'Normal'],[3,'Sharp']].map(([v,n])=>`<button class="sm ${S.set.tilt===v?'on':'ghost'}" data-a="tiltS" data-v="${v}">${n}</button>`).join('')}</div><p><small>Hold the phone sideways like a steering wheel and tilt it left or right. However you hold it during the countdown counts as straight ahead. If tilt does not work on your device, the game shows steering buttons instead.</small></p>`:''}
+ <h3>Phone and tablet</h3><div class="chips">${[['auto','Automatic'],['on','Always show'],['off','Hide']].map(([v,n])=>`<button class="sm ${S.set.touch===v?'on':'ghost'}" data-a="touch" data-v="${v}">${n}</button>`).join('')}</div><p><small>Automatic shows the on-screen controls on touch screens. Pause and reset are at the top.</small></p>
+ <h3>Phone controls</h3><div class="chips"><button class="sm ${S.set.ctl!=='tilt'?'on':'ghost'}" data-a="steer" data-v="stick">Joystick</button><button class="sm ${S.set.ctl==='tilt'?'on':'ghost'}" data-a="steer" data-v="tilt">Tilt the phone</button></div><p><small>${S.set.ctl==='tilt'?'Tilt to steer. <b>GAS</b> and <b>NITRO</b> are on the right, <b>BRAKE</b> and <b>DRIFT</b> are on the left. DRIFT keeps the gas on for you.':'Push the joystick up for gas, pull it down to brake, and lean it sideways to steer. Leaning sideways keeps the gas on. <b>DRIFT</b> and <b>NITRO</b> are on the right.'}</small></p>
+ ${S.set.ctl==='tilt'?`<h3>Tilt sensitivity</h3><div class="chips">${[[1,'Gentle'],[2,'Normal'],[3,'Sharp']].map(([v,n])=>`<button class="sm ${S.set.tilt===v?'on':'ghost'}" data-a="tiltS" data-v="${v}">${n}</button>`).join('')}</div><p><small>Hold the phone sideways like a steering wheel and tilt it left or right. However you hold it during the countdown counts as straight ahead. If tilt does not work on your device, the game shows the joystick instead.</small></p>`:''}
  <h3>PS5 controller</h3><div class="kbd"><span><kbd>R2</kbd></span><span>Throttle (press harder to go faster)</span><span><kbd>L2</kbd></span><span>Brake and reverse</span><span><kbd>Left stick</kbd></span><span>Steer</span><span><kbd>Cross (X)</kbd></span><span>Nitro boost</span><span><kbd>R1</kbd> <kbd>L1</kbd></span><span>Hold in a corner to drift</span><span><kbd>Triangle</kbd></span><span>Reset onto the course</span><span><kbd>Options</kbd></span><span>Pause</span><span><kbd>D-pad</kbd> <kbd>Cross</kbd></span><span>Choose and press buttons in pause and results menus</span></div><p><small>Plug in or pair your controller, then press any button so the browser can see it. If it ever pulls to one side, pause and let go of the stick for a second to re-centre it. Other standard controllers work too.</small></p>
  <h3>Keyboard</h3><div class="kbd"><span><kbd>W</kbd> <kbd>↑</kbd></span><span>Throttle</span><span><kbd>S</kbd> <kbd>↓</kbd></span><span>Brake and reverse</span><span><kbd>A</kbd><kbd>D</kbd> <kbd>←</kbd><kbd>→</kbd></span><span>Steer</span><span><kbd>Space</kbd></span><span>Nitro boost</span><span><kbd>Shift</kbd></span><span>Hold in a corner to drift</span><span><kbd>R</kbd></span><span>Reset onto the course</span><span><kbd>C</kbd></span><span>Switch camera</span><span><kbd>M</kbd></span><span>Mute music</span><span><kbd>Esc</kbd></span><span>Pause</span></div>
  <h3>Tips</h3><p>Hold <kbd>W</kbd> or <kbd>R2</kbd> as the countdown hits GO for a perfect start. Ramps give big air, and long jumps refill your nitro. Boost pads give a free burst of speed.</p><p>Hold drift while you steer into a corner to slide around it and fill your nitro. Steer into the slide to tighten it, or away to open it up. Ride close behind another rider to catch their slipstream and go a little faster.</p>
@@ -1657,8 +1683,8 @@ function act(a,v){
   case 'mRace':S.raceM=v;save();renderPanel();break;
   case 'px':S.set.px=+v;save();resize();renderPanel();break;
   case 'cam':S.set.cam=+v;save();renderPanel();break;
-  case 'touch':S.set.touch=v;save();applyTouch();if(touchActive()&&S.set.steer==='tilt')askTilt();renderPanel();break;
-  case 'steer':S.set.steer=v;save();if(v==='tilt')askTilt();renderPanel();break;
+  case 'touch':S.set.touch=v;save();applyTouch();if(touchActive()&&S.set.ctl==='tilt')askTilt();renderPanel();break;
+  case 'steer':S.set.ctl=v==='tilt'?'tilt':'stick';save();if(v==='tilt')askTilt();applyTouch();renderPanel();break;
   case 'tiltS':S.set.tilt=+v;save();renderPanel();break;
   case 'install':if(APP.prompt){const pr=APP.prompt;APP.prompt=null;pr.prompt();pr.userChoice.finally(()=>renderPanel())}break;
   case 'codeShow':codeShow();break;
@@ -1687,7 +1713,7 @@ const PeerCls=()=>window.__FakePeer||window.Peer;
 const ROOMP=['wakeriders-v1-','wakeriders-v2-'],roomId=(c,k)=>ROOMP[k||0]+c.toLowerCase();
 const PEERCFG={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],sdpSemantics:'unified-plan'}};
 /* is a newer copy of the game online? (version.json sits next to the page) */
-const BUILD=13;let updNew=false;
+const BUILD=14;let updNew=false;
 async function checkUpdate(){if(updNew||!/^https?:$/.test(location.protocol)||(window.claude&&window.claude.use))return;try{const x=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!x.ok)return;const j=await x.json();if(+j.build>BUILD){updNew=true;netRender()}}catch(e){}}
 function myProf(){const c=S.skis[S.cur]||{};return{name:cleanName(S.name),ski:S.cur,paint:c.paint,decal:c.decal,suit:S.suit,helmet:S.helmet}}
 function cleanProf(d){return{name:cleanName(d.name),ski:skiDef(d.ski).id,paint:paintOf(d.paint).id,decal:decalOf(d.decal).id,suit:suitOf(d.suit).id,helmet:helmOf(d.helmet).id}}
@@ -1979,7 +2005,7 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,(now-last
  R3.render(scene,cam)}
 buildLobby();resize();requestAnimationFrame(frame);
 const sb=$('#startBtn');sb.disabled=false;sb.textContent='Click to play';applyTouch();
-sb.addEventListener('click',()=>{if(touchActive()){if(S.set.steer==='tilt')askTilt();goFull()}audioInit();mode='lobby';$('#splash').hidden=true;$('#lobby').hidden=false;musicPlay(S.lobbyM);tab='tour';refreshUI();applyView();
+sb.addEventListener('click',()=>{if(touchActive()){if(S.set.ctl==='tilt')askTilt();goFull()}audioInit();mode='lobby';$('#splash').hidden=true;$('#lobby').hidden=false;musicPlay(S.lobbyM);tab='tour';refreshUI();applyView();
  if(!S.intro){S.intro=true;save();showModal(`<h2>Welcome to the tour!</h2><p>You start with ${coinI} <b>1,500 coins</b>. That is enough for the <b>Driftwood 90</b>, a trusty old ski with no upgrades.</p><p>Race the locals in Coconut Cove, finish in the top 3 to unlock harder races, and travel the world. Harder races pay more coins, and you can spend them on upgrades, faster skis, paint, decals and music.</p><div class="btns"><button data-m="dealer">Go to the dealer</button><button class="ghost" data-m="close">Look around first</button></div>`)}});
 setTimeout(cloudInit,0);setTimeout(checkUpdate,4000);
 }
