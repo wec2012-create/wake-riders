@@ -1568,6 +1568,7 @@ function act(a,v){
   case 'tab':openTab(v,true);break;
   case 'region':tourReg=+v;renderPanel();break;
   case 'race':if(NET.st==='room'){toast('Leave your online room to race the World tour');return}startRace(+v);break;
+  case 'update':location.reload();break;
   case 'netHost':netNameSave();netHost();break;
   case 'netJoin':netNameSave();netJoin(($('#joinCode')||{}).value);break;
   case 'netLeave':netReset();NET.err='';netRender();break;
@@ -1633,33 +1634,53 @@ function loadPeer(){if(window.__FakePeer||window.Peer)return Promise.resolve();
  if(!peerLoad)peerLoad=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js';s.onload=()=>window.Peer?res():rej();s.onerror=()=>{peerLoad=null;s.remove();rej()};document.head.appendChild(s)});
  return peerLoad}
 const PeerCls=()=>window.__FakePeer||window.Peer;
-const roomId=c=>'wakeriders-v'+NETV+'-'+c.toLowerCase();
+// Room names must never depend on NETV: riders on different versions have to find each other to be told to update.
+// The second name is the one used by the first weather release, so those copies can still join.
+const ROOMP=['wakeriders-v1-','wakeriders-v2-'],roomId=(c,k)=>ROOMP[k||0]+c.toLowerCase();
+const PEERCFG={debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}],sdpSemantics:'unified-plan'}};
+/* is a newer copy of the game online? (version.json sits next to the page) */
+const BUILD=12;let updNew=false;
+async function checkUpdate(){if(updNew||!/^https?:$/.test(location.protocol)||(window.claude&&window.claude.use))return;try{const x=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!x.ok)return;const j=await x.json();if(+j.build>BUILD){updNew=true;netRender()}}catch(e){}}
 function myProf(){const c=S.skis[S.cur]||{};return{name:cleanName(S.name),ski:S.cur,paint:c.paint,decal:c.decal,suit:S.suit,helmet:S.helmet}}
 function cleanProf(d){return{name:cleanName(d.name),ski:skiDef(d.ski).id,paint:paintOf(d.paint).id,decal:decalOf(d.decal).id,suit:suitOf(d.suit).id,helmet:helmOf(d.helmet).id}}
 function netRender(){if(mode==='lobby'&&tab==='online')renderPanel()}
-function netReset(){clearTimeout(NET.vt);clearTimeout(NET.jt);const p=NET.peer;
- Object.assign(NET,{st:'off',host:false,code:'',peer:null,conns:{},hc:null,me:null,players:[],vote:null,race:null,racing:false,places:[],sent:''});
- try{if(p)p.destroy()}catch(e){}}
+function netReset(){clearTimeout(NET.vt);clearTimeout(NET.jt);clearTimeout(NET.tt);clearInterval(NET.hw);const ps=new Set([NET.peer,...(NET.slots||[]).map(q=>q.peer)]);
+ Object.assign(NET,{st:'off',host:false,code:'',peer:null,conns:{},hc:null,me:null,players:[],vote:null,race:null,racing:false,places:[],sent:'',slots:[],sig:true,trying:false});
+ for(const p of ps)try{if(p)p.destroy()}catch(e){}}
 function netFail(m){netReset();NET.err=m;netRender();SFX.no()}
 function netLost(m){const inRace=mode==='race'&&G&&G.online;netReset();NET.err=m;if(inRace)backToLobby();if(mode==='lobby')openTab('online',true);toast(m)}
 function netNameSave(){const el=$('#netName');if(el){S.name=cleanName(el.value);el.value=S.name;save();netProf()}}
 function netProf(){if(NET.st!=='room'||!S.cur)return;const p=myProf(),j=JSON.stringify(p);if(j===NET.sent)return;NET.sent=j;
  if(NET.host){const me=NET.players.find(x=>x.id==='H');if(me)Object.assign(me,p);roomSync()}else toHost({t:'prof',...p})}
-addEventListener('beforeunload',()=>{try{if(NET.peer)NET.peer.destroy()}catch(e){}});
+addEventListener('beforeunload',()=>{for(const p of[NET.peer,...(NET.slots||[]).map(q=>q.peer)])try{if(p)p.destroy()}catch(e){}});
 
 /* ---- host side ---- */
 async function netHost(){
  if(!S.cur){toast('Buy a jet ski at the dealer first');return}
  netReset();NET.st='connecting';NET.host=true;NET.err='';netRender();
  try{await loadPeer()}catch(e){netFail('Could not load online play. Check your internet connection and try again.');return}
- const open=n=>{const code=Array.from({length:5},()=>CODEA[Math.floor(Math.random()*CODEA.length)]).join(''),P=PeerCls(),peer=new P(roomId(code),{debug:0});NET.peer=peer;
-  peer.on('open',()=>{if(NET.peer!==peer)return;NET.code=code;NET.st='room';NET.me='H';NET.players=[{id:'H',...myProf(),col:PCOLS[0]}];NET.sent=JSON.stringify(myProf());netRender();SFX.coin()});
-  peer.on('connection',c=>{if(NET.peer===peer)hostAccept(c)});
-  peer.on('disconnected',()=>{if(NET.peer===peer&&NET.st==='room')setTimeout(()=>{try{if(NET.peer===peer&&!peer.destroyed)peer.reconnect()}catch(e){}},2000)});
-  peer.on('error',e=>{if(NET.peer!==peer)return;const t=e&&e.type||'network';
+ checkUpdate();const open=n=>{const code=Array.from({length:5},()=>CODEA[Math.floor(Math.random()*CODEA.length)]).join(''),P=PeerCls(),peer=new P(roomId(code),PEERCFG);NET.peer=peer;
+  peer.on('open',()=>{if(NET.peer!==peer||NET.st!=='connecting')return;NET.code=code;NET.st='room';NET.me='H';NET.players=[{id:'H',...myProf(),col:PCOLS[0]}];NET.sent=JSON.stringify(myProf());
+   NET.slots=[{k:0,peer},{k:1,peer:null}];hostWire(NET.slots[0]);hostSlot(NET.slots[1]);NET.hw=setInterval(hostWatch,3000);netRender();SFX.coin()});
+  peer.on('error',e=>{if(NET.peer!==peer||NET.st!=='connecting')return;const t=e&&e.type||'network';
    if(t==='unavailable-id'&&n<4){NET.peer=null;try{peer.destroy()}catch(x){}open(n+1)}
-   else if(NET.st==='connecting')netFail('Could not open a room ('+t+'). Check your internet connection and try again.')})};
+   else netFail('Could not open a room ('+t+'). Check your internet connection and try again.')})};
  open(0)}
+/* The matchmaking service forgets a room when the host's phone or tab goes to sleep (for example while texting the
+   code to a friend), so the host keeps checking in and registers the same code again whenever it was dropped.
+   Riders already in the room talk to the host directly and are not affected. */
+function hostWire(q){const p=q.peer;p.on('connection',c=>{if(NET.host&&q.peer===p)hostAccept(c)});p.on('error',()=>{});p.on('open',()=>{if(q.peer===p)hostSig()});p.on('disconnected',()=>{if(q.peer===p)hostSig()})}
+function hostSlot(q){const P=PeerCls();q.peer=new P(roomId(NET.code,q.k),PEERCFG);q.t=performance.now();if(q.k===0)NET.peer=q.peer;hostWire(q)}
+const peerUp=p=>!!p&&!p.destroyed&&!p.disconnected&&p.open!==false;
+function hostSig(){if(!NET.host||NET.st!=='room')return;const up=peerUp(NET.slots[0]&&NET.slots[0].peer);if(up!==NET.sig){NET.sig=up;netRender()}}
+function hostWatch(){if(!NET.host||NET.st!=='room')return;const now=performance.now();
+ for(const q of NET.slots){const p=q.peer;if(peerUp(p)){q.t=now;continue}
+  try{if(!p||p.destroyed)hostSlot(q);else if(p.disconnected)p.reconnect();else if(now-q.t>12000){p.destroy();hostSlot(q)}}catch(e){try{p.destroy()}catch(x){}hostSlot(q)}}
+ hostSig()}
+let netHidT=0;
+function netWake(){if(!NET.host||NET.st!=='room')return;for(const q of NET.slots)try{if(q.peer&&!q.peer.destroyed&&!q.peer.disconnected)q.peer.disconnect()}catch(e){}hostWatch()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){netHidT=Date.now();return}if(netHidT&&Date.now()-netHidT>8000)netWake();netHidT=0;if(tab==='online')checkUpdate()});
+addEventListener('online',netWake);
 function hostAccept(c){c.on('data',d=>{try{hostMsg(c,d)}catch(e){console.error(e)}});c.on('close',()=>hostDrop(c));c.on('error',()=>hostDrop(c))}
 function hostSend(c,m){try{if(c&&c.open)c.send(m)}catch(e){}}
 function bcast(m){for(const id in NET.conns)hostSend(NET.conns[id],m)}
@@ -1723,21 +1744,28 @@ async function netJoin(code){
  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5){toast('Room codes have 5 letters and numbers');SFX.no();return}
  netReset();NET.st='connecting';NET.host=false;NET.code=code;NET.err='';netRender();
  try{await loadPeer()}catch(e){netFail('Could not load online play. Check your internet connection and try again.');return}
- const P=PeerCls(),peer=new P({debug:0});NET.peer=peer;
- NET.jt=setTimeout(()=>{if(NET.peer===peer&&NET.st==='connecting')netFail('Could not reach room '+code+'. Check the code, and make sure the host still has the game open.')},20000);
- peer.on('open',()=>{if(NET.peer!==peer)return;const c=peer.connect(roomId(code),{reliable:true,serialization:'json'});NET.hc=c;
-  c.on('open',()=>{if(NET.hc===c)c.send({t:'hello',v:NETV,...myProf()})});
+ checkUpdate();const P=PeerCls(),peer=new P(PEERCFG),ends=Date.now()+40000;NET.peer=peer;let k=0,cur='';const none={},slow={};
+ const live=()=>NET.peer===peer&&NET.st==='connecting';setTimeout(()=>{if(live()){NET.trying=true;netRender()}},5000);
+ NET.jt=setTimeout(()=>{if(live())netFail(Object.keys(slow).some(id=>!none[id])?'Room '+code+' exists, but your devices could not connect. Ask the host to open the game on their screen, then try again. If it still fails, one of your networks is blocking direct connections: try the same Wi-Fi, or a different network.'
+  :'No room found with code '+code+'. Check the code, and ask the host to keep the game open on their screen while you join.')},40000);
+ // keep trying: the host may be in another app sending the code, and their room comes back when they return
+ const attempt=()=>{if(!live())return;clearTimeout(NET.tt);const old=NET.hc;NET.hc=null;if(old)try{old.close()}catch(e){}
+  cur=roomId(code,k%2);const c=peer.connect(cur,{reliable:true,serialization:'json'});if(!c)return;NET.hc=c;
+  NET.tt=setTimeout(()=>{if(live()&&NET.hc===c){slow[cur]=1;again(0)}},10000);
+  c.on('open',()=>{if(NET.hc===c){clearTimeout(NET.tt);c.send({t:'hello',v:NETV,...myProf()})}});
   c.on('data',d=>{if(NET.hc===c)try{clientMsg(d)}catch(e){console.error(e)}});
-  c.on('close',()=>{if(NET.hc===c)netLost('The host closed the room.')});c.on('error',()=>{})});
+  c.on('close',()=>{if(NET.hc===c&&NET.st==='room')netLost('The host closed the room.')});c.on('error',()=>{})};
+ const again=wait=>{clearTimeout(NET.tt);k++;if(Date.now()+wait>ends)return;NET.tt=setTimeout(attempt,wait)};
+ peer.on('open',()=>{if(live()&&!cur)attempt()});
  peer.on('error',e=>{if(NET.peer!==peer)return;const t=e&&e.type||'network';
-  if(t==='peer-unavailable')netFail(NET.st==='room'?'Lost the connection to the host.':'No room found with code '+code+'. Check the code and try again.');
-  else if(NET.st==='connecting')netFail('Could not connect ('+t+'). Check your internet connection and try again.')})}
+  if(t==='peer-unavailable'){for(const p of ROOMP){const id=p+code.toLowerCase();if((e.message||'').includes(id))none[id]=1}if(live()&&(!e.message||e.message.includes(cur)))again(k%2?2500:0)}
+  else if(live()&&t!=='webrtc'&&t!=='negotiation-failed')netFail('Could not connect ('+t+'). Check your internet connection and try again.')})}
 function toHost(m){try{if(NET.hc&&NET.hc.open)NET.hc.send(m)}catch(e){}}
 function clientMsg(d){
  if(!d||typeof d!=='object'||NET.host)return;
  switch(d.t){
-  case 'no':netFail(String(d.why||'The host could not take you in.').slice(0,160));break;
-  case 'welcome':clearTimeout(NET.jt);NET.me=String(d.id);NET.st='room';NET.sent=JSON.stringify(myProf());toast('You joined room '+NET.code);SFX.coin();if(mode==='lobby')openTab('online',true);break;
+  case 'no':netFail(String(d.why||'The host could not take you in.').slice(0,160));checkUpdate();break;
+  case 'welcome':clearTimeout(NET.jt);clearTimeout(NET.tt);NET.me=String(d.id);NET.st='room';NET.sent=JSON.stringify(myProf());toast('You joined room '+NET.code);SFX.coin();if(mode==='lobby')openTab('online',true);break;
   case 'room':{if(!Array.isArray(d.players))return;
    NET.players=d.players.slice(0,MAXP).map(p=>({...cleanProf(p),id:String(p.id),col:okCol(p.col)}));NET.fill=!!d.fill;NET.tod=todOf(d.tod).id;NET.wx=wxOf(d.wx).id;NET.racing=!!d.racing;
    const v=d.vote,mine=NET.vote&&NET.vote.votes[NET.me];
@@ -1799,14 +1827,15 @@ function netResults(list){
 function pOnline(){
  if(!S.cur)return noSki();
  if(!S.name){S.name='Rider '+(100+Math.floor(Math.random()*900));save()}
- if(NET.st==='off')return`${NET.err?`<div class="note warn">${esc(NET.err)}</div>`:''}
+ const upd=updNew?'<div class="note" style="margin:0 0 12px">A new version of Wake Riders is out. Everyone needs it to play together.<br><button class="sm" style="margin-top:8px" data-a="update">Update now</button></div>':'';
+ if(NET.st==='off')return`${upd}${NET.err?`<div class="note warn">${esc(NET.err)}</div>`:''}
   <h3>Your rider name</h3><input class="tin" id="netName" maxlength="16" value="${esc(S.name)}" autocomplete="off" spellcheck="false" aria-label="Your rider name">
   <h3>Host a room</h3><p>Open a room on this computer and send the code to your friends. Your browser runs the room, so there is no server to pay for. Keep this tab open, and in front while you race.</p><button data-a="netHost">Host a room</button>
-  <h3>Join a room</h3><p>Type the 5 character code from your host.</p><div class="joinrow"><input class="tin code" id="joinCode" maxlength="5" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button data-a="netJoin">Join</button></div>
+  <h3>Join a room</h3><p>Type the 5 character code from your host.</p><div class="joinrow"><input class="tin code" id="joinCode" maxlength="12" placeholder="CODE" autocomplete="off" spellcheck="false" aria-label="Room code"><button data-a="netJoin">Join</button></div>
   <p><small>Rooms hold up to 8 riders. With fewer than 5 riders the host picks the race. With 5 or more, everyone votes. You race the jet ski you are riding now, and online races pay coins at your own World tour level.</small></p>`;
- if(NET.st==='connecting')return`<div class="reg"><h3>${NET.host?'Opening a room…':'Joining room '+esc(NET.code)+'…'}</h3><p>This takes a few seconds.</p></div><button class="ghost" data-a="netLeave">Cancel</button>`;
+ if(NET.st==='connecting')return`<div class="reg"><h3>${NET.host?'Opening a room…':'Joining room '+esc(NET.code)+'…'}</h3><p>${NET.trying?'No answer yet, still looking. Check the code, and ask the host to keep the game open on their screen.':'This takes a few seconds.'}</p></div><button class="ghost" data-a="netLeave">Cancel</button>`;
  const n=NET.players.length,isH=NET.host,v=NET.vote;
- let h=`<div class="reg roomc"><small>Room code</small><div class="bigcode disp">${esc(NET.code)}</div>${isH?'<button class="sm" data-a="netCopy">Copy code</button>':''}</div>
+ let h=`<div class="reg roomc"><small>Room code</small><div class="bigcode disp">${esc(NET.code)}</div>${isH?'<button class="sm" data-a="netCopy">Copy code</button>':''}</div>${isH?(NET.sig?'<p><small>Switching apps to send the code? Come back to the game afterwards. Friends can only join while it is open on your screen.</small></p>':'<div class="note warn" style="margin:12px 0 0">Reconnecting your room. Friends can join again in a few seconds.</div>'):''}
  <h3>Riders ${n}/${MAXP}</h3><div class="plist">${NET.players.map(p=>`<div class="pl"><i style="background:${okCol(p.col)}"></i><b>${esc(p.name)}${p.id===NET.me?' (you)':''}</b><small>${esc(skiDef(p.ski).name)}${p.id==='H'?'<br>Host':''}</small></div>`).join('')}</div>`;
  if(v){const mine=v.votes[NET.me],cnt={};for(const id in v.votes)cnt[v.votes[id]]=(cnt[v.votes[id]]||0)+1;
   h+=`<h3>Vote for the race · <span id="voteT">${Math.max(0,Math.ceil((v.ends-performance.now())/1000))}</span>s</h3>`+v.opts.map(gi=>{const r=RACES[gi],c=cnt[gi]||0;return`<div class="race ${mine===gi?'sel':''}"><div><h4>${esc(r.name)}</h4><div class="meta">${esc(r.reg.name)} · ${r.laps} laps</div></div><div style="text-align:right"><div class="badge" style="margin-bottom:6px">${c} vote${c===1?'':'s'}</div><button class="sm ${mine===gi?'on':''}" data-a="netVote" data-v="${gi}">${mine===gi?'Your pick':'Vote'}</button></div></div>`}).join('')}
@@ -1904,7 +1933,7 @@ buildLobby();resize();requestAnimationFrame(frame);
 const sb=$('#startBtn');sb.disabled=false;sb.textContent='Click to play';applyTouch();
 sb.addEventListener('click',()=>{if(touchActive()){if(S.set.steer==='tilt')askTilt();goFull()}audioInit();mode='lobby';$('#splash').hidden=true;$('#lobby').hidden=false;musicPlay(S.lobbyM);tab='tour';refreshUI();applyView();
  if(!S.intro){S.intro=true;save();showModal(`<h2>Welcome to the tour!</h2><p>You start with ${coinI} <b>1,500 coins</b>. That is enough for the <b>Driftwood 90</b>, a trusty old ski with no upgrades.</p><p>Race the locals in Coconut Cove, finish in the top 3 to unlock harder races, and travel the world. Harder races pay more coins, and you can spend them on upgrades, faster skis, paint, decals and music.</p><div class="btns"><button data-m="dealer">Go to the dealer</button><button class="ghost" data-m="close">Look around first</button></div>`)}});
-setTimeout(cloudInit,0);
+setTimeout(cloudInit,0);setTimeout(checkUpdate,4000);
 }
 </script>
 </body>

@@ -19,7 +19,8 @@ self.addEventListener('activate', e => {
 });
 
 function pageFromNetwork(req) {
-  const net = fetch(req).then(res => {
+  // no-cache: always ask the site whether the page changed, so nobody is stuck on an old version
+  const net = fetch(req.url, { cache: 'no-cache' }).then(res => {
     if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); }
     return res;
   });
@@ -50,6 +51,7 @@ self.addEventListener('fetch', e => {
     e.respondWith(pageFromNetwork(req));
     return;
   }
+  if (url.pathname.endsWith('/version.json')) return; // the update check must never come from a saved copy
   // Same-site files (icons, manifest) and known libraries are cached.
   // Anything else, such as the online-play matchmaking service, goes straight to the network.
   if (url.origin === location.origin || LIBS.includes(url.hostname)) e.respondWith(savedFirst(req));
